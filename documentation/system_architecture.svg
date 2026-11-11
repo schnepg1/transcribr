@@ -1,0 +1,140 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 620" width="100%" height="100%" style="background:#0f172a; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/>
+    </marker>
+    <marker id="arrow-green" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399"/>
+    </marker>
+    <marker id="arrow-purple" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#c084fc"/>
+    </marker>
+    <filter id="shadow" x="-5%" y="-5%" width="110%" height="110%">
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#000000" flood-opacity="0.35"/>
+    </filter>
+  </defs>
+
+  <!-- Title -->
+  <text x="480" y="40" text-anchor="middle" fill="#f8fafc" font-size="22" font-weight="700" letter-spacing="0.5">End-to-End Application Architecture</text>
+  <text x="480" y="65" text-anchor="middle" fill="#94a3b8" font-size="13">Native Audio Capture, Multi-Track Processing, Dual Model Transcription &amp; History</text>
+
+  <!-- Section 1: Audio Capture Engine -->
+  <g transform="translate(30, 95)" filter="url(#shadow)">
+    <rect width="270" height="490" rx="12" fill="#1e293b" stroke="#334155" stroke-width="1.5"/>
+    <rect width="270" height="38" rx="12" fill="#0369a1"/>
+    <rect y="26" width="270" height="12" fill="#0369a1"/>
+    <text x="135" y="24" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="700">1. Audio Capture Engine</text>
+
+    <!-- Node: Loopback -->
+    <rect x="20" y="60" width="230" height="65" rx="8" fill="#0f172a" stroke="#38bdf8" stroke-width="1.5"/>
+    <text x="135" y="86" text-anchor="middle" fill="#38bdf8" font-size="13" font-weight="600">WASAPI Loopback</text>
+    <text x="135" y="106" text-anchor="middle" fill="#94a3b8" font-size="11">System Sound / Computer Track</text>
+
+    <!-- Node: Mic -->
+    <rect x="20" y="150" width="230" height="65" rx="8" fill="#0f172a" stroke="#38bdf8" stroke-width="1.5"/>
+    <text x="135" y="176" text-anchor="middle" fill="#38bdf8" font-size="13" font-weight="600">Microphone Input</text>
+    <text x="135" y="196" text-anchor="middle" fill="#94a3b8" font-size="11">PortAudio Stream (Your Voice)</text>
+
+    <!-- Node: Sync & Resample -->
+    <rect x="20" y="245" width="230" height="75" rx="8" fill="#0f172a" stroke="#0284c7" stroke-width="1.5"/>
+    <text x="135" y="271" text-anchor="middle" fill="#e0f2fe" font-size="13" font-weight="600">Synchronizer &amp; Resampler</text>
+    <text x="135" y="291" text-anchor="middle" fill="#94a3b8" font-size="11">Silence Keep-Alive + Polyphase</text>
+    <text x="135" y="307" text-anchor="middle" fill="#94a3b8" font-size="11">Downmix to 16 kHz Mono / Stereo</text>
+
+    <!-- Node: WAV Generator -->
+    <rect x="20" y="355" width="230" height="90" rx="8" fill="#0f172a" stroke="#0284c7" stroke-width="1.5"/>
+    <text x="135" y="380" text-anchor="middle" fill="#38bdf8" font-size="13" font-weight="600">Multi-File Generator</text>
+    <text x="135" y="401" text-anchor="middle" fill="#cbd5e1" font-size="11">• Track 1: [rec_id]_mic.wav</text>
+    <text x="135" y="419" text-anchor="middle" fill="#cbd5e1" font-size="11">• Track 2: [rec_id]_desktop.wav</text>
+    <text x="135" y="437" text-anchor="middle" fill="#cbd5e1" font-size="11">• Playback: [rec_id]_mixed.wav</text>
+
+    <!-- Internal Connectors -->
+    <path d="M 135 125 L 135 140 L 135 240" stroke="#38bdf8" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
+    <path d="M 135 215 L 135 240" stroke="#38bdf8" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
+    <path d="M 135 320 L 135 350" stroke="#38bdf8" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
+  </g>
+
+  <!-- Inter-stage Connector 1 -> 2 -->
+  <path d="M 300 495 L 340 495 L 340 180 L 355 180" stroke="#34d399" stroke-width="2" fill="none" marker-end="url(#arrow-green)"/>
+
+  <!-- Section 2: Processing & Intelligence -->
+  <g transform="translate(365, 95)" filter="url(#shadow)">
+    <rect width="270" height="490" rx="12" fill="#1e293b" stroke="#334155" stroke-width="1.5"/>
+    <rect width="270" height="38" rx="12" fill="#059669"/>
+    <rect y="26" width="270" height="12" fill="#059669"/>
+    <text x="135" y="24" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="700">2. Processing &amp; Intelligence</text>
+
+    <!-- Node: Auto Queue -->
+    <rect x="20" y="55" width="230" height="60" rx="8" fill="#0f172a" stroke="#34d399" stroke-width="1.5"/>
+    <text x="135" y="80" text-anchor="middle" fill="#34d399" font-size="13" font-weight="600">Auto Task Worker</text>
+    <text x="135" y="100" text-anchor="middle" fill="#94a3b8" font-size="11">Background Async Daemon Thread</text>
+
+    <!-- Node: Pipeline Router -->
+    <rect x="20" y="145" width="230" height="80" rx="8" fill="#0f172a" stroke="#10b981" stroke-width="1.5"/>
+    <text x="135" y="170" text-anchor="middle" fill="#e0f2fe" font-size="13" font-weight="600">Conversation Pipeline</text>
+    <text x="135" y="190" text-anchor="middle" fill="#94a3b8" font-size="11">• Track 1: Mediator (You)</text>
+    <text x="135" y="208" text-anchor="middle" fill="#94a3b8" font-size="11">• Track 2: Remote Acoustic Cluster</text>
+
+    <!-- Node: Active Model Router -->
+    <rect x="20" y="255" width="230" height="50" rx="8" fill="#0f172a" stroke="#10b981" stroke-width="1.5"/>
+    <text x="135" y="285" text-anchor="middle" fill="#34d399" font-size="12" font-weight="600">Model Selector Router</text>
+
+    <!-- Node: Whisper -->
+    <rect x="20" y="325" width="230" height="65" rx="8" fill="#0f172a" stroke="#10b981" stroke-width="1.5"/>
+    <text x="135" y="350" text-anchor="middle" fill="#6ee7b7" font-size="13" font-weight="600">OpenAI Whisper Large-v3</text>
+    <text x="135" y="370" text-anchor="middle" fill="#94a3b8" font-size="11">99+ Languages, Subtitle Rail Cues</text>
+
+    <!-- Node: Parakeet -->
+    <rect x="20" y="405" width="230" height="65" rx="8" fill="#0f172a" stroke="#10b981" stroke-width="1.5"/>
+    <text x="135" y="430" text-anchor="middle" fill="#6ee7b7" font-size="13" font-weight="600">NVIDIA Parakeet TDT</text>
+    <text x="135" y="450" text-anchor="middle" fill="#94a3b8" font-size="11">FastConformer 3,000x RTFx, 6.3% WER</text>
+
+    <!-- Connectors -->
+    <path d="M 135 115 L 135 140" stroke="#34d399" stroke-width="1.5" fill="none" marker-end="url(#arrow-green)"/>
+    <path d="M 135 225 L 135 250" stroke="#34d399" stroke-width="1.5" fill="none" marker-end="url(#arrow-green)"/>
+    <path d="M 135 305 L 135 320" stroke="#34d399" stroke-width="1.5" fill="none" marker-end="url(#arrow-green)"/>
+  </g>
+
+  <!-- Inter-stage Connector 2 -> 3 -->
+  <path d="M 635 390 L 675 390 L 675 220 L 690 220" stroke="#c084fc" stroke-width="2" fill="none" marker-end="url(#arrow-purple)"/>
+
+  <!-- Section 3: History & User Interface -->
+  <g transform="translate(700, 95)" filter="url(#shadow)">
+    <rect width="230" height="490" rx="12" fill="#1e293b" stroke="#334155" stroke-width="1.5"/>
+    <rect width="230" height="38" rx="12" fill="#7c3aed"/>
+    <rect y="26" width="230" height="12" fill="#7c3aed"/>
+    <text x="115" y="24" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="700">3. Storage &amp; User Interface</text>
+
+    <!-- Node: History Database -->
+    <rect x="15" y="60" width="200" height="75" rx="8" fill="#0f172a" stroke="#c084fc" stroke-width="1.5"/>
+    <text x="115" y="85" text-anchor="middle" fill="#c084fc" font-size="13" font-weight="600">History Database</text>
+    <text x="115" y="105" text-anchor="middle" fill="#94a3b8" font-size="11">recordings/history.json</text>
+    <text x="115" y="122" text-anchor="middle" fill="#94a3b8" font-size="11">Sessions, Speaker Maps, Segments</text>
+
+    <!-- Node: History Viewer UI -->
+    <rect x="15" y="165" width="200" height="85" rx="8" fill="#0f172a" stroke="#a855f7" stroke-width="1.5"/>
+    <text x="115" y="190" text-anchor="middle" fill="#e9d5ff" font-size="13" font-weight="600">History Manager UI</text>
+    <text x="115" y="210" text-anchor="middle" fill="#94a3b8" font-size="11">• Search &amp; Filter Sessions</text>
+    <text x="115" y="228" text-anchor="middle" fill="#94a3b8" font-size="11">• Integrated Audio Player</text>
+    <text x="115" y="244" text-anchor="middle" fill="#94a3b8" font-size="11">• Formatted Dialogue View</text>
+
+    <!-- Node: Speaker Renaming -->
+    <rect x="15" y="275" width="200" height="85" rx="8" fill="#0f172a" stroke="#a855f7" stroke-width="1.5"/>
+    <text x="115" y="300" text-anchor="middle" fill="#e9d5ff" font-size="13" font-weight="600">1-Click Speaker Rename</text>
+    <text x="115" y="320" text-anchor="middle" fill="#94a3b8" font-size="11">Change "Remote Speaker 1"</text>
+    <text x="115" y="338" text-anchor="middle" fill="#94a3b8" font-size="11">to "Sarah (Party A)"</text>
+    <text x="115" y="354" text-anchor="middle" fill="#94a3b8" font-size="11">Instant doc-wide update</text>
+
+    <!-- Node: Actions -->
+    <rect x="15" y="385" width="200" height="85" rx="8" fill="#0f172a" stroke="#a855f7" stroke-width="1.5"/>
+    <text x="115" y="410" text-anchor="middle" fill="#e9d5ff" font-size="13" font-weight="600">Export &amp; Actions</text>
+    <text x="115" y="430" text-anchor="middle" fill="#cbd5e1" font-size="11">• Export .TXT, .SRT, .JSON</text>
+    <text x="115" y="448" text-anchor="middle" fill="#cbd5e1" font-size="11">• One-Click Clipboard Copy</text>
+    <text x="115" y="464" text-anchor="middle" fill="#cbd5e1" font-size="11">• Re-transcribe with Model</text>
+
+    <!-- Connectors -->
+    <path d="M 115 135 L 115 160" stroke="#c084fc" stroke-width="1.5" fill="none" marker-end="url(#arrow-purple)"/>
+    <path d="M 115 250 L 115 270" stroke="#c084fc" stroke-width="1.5" fill="none" marker-end="url(#arrow-purple)"/>
+    <path d="M 115 360 L 115 380" stroke="#c084fc" stroke-width="1.5" fill="none" marker-end="url(#arrow-purple)"/>
+  </g>
+</svg>

@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" width="100%" height="100%" style="background:#0f172a; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/>
+    </marker>
+    <marker id="arrow-emerald" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#10b981"/>
+    </marker>
+    <filter id="shadow" x="-5%" y="-5%" width="110%" height="110%">
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#000000" flood-opacity="0.35"/>
+    </filter>
+  </defs>
+
+  <!-- Title -->
+  <text x="480" y="42" text-anchor="middle" fill="#f8fafc" font-size="22" font-weight="700" letter-spacing="0.5">2-Tier Hybrid Diarization Architecture for Mediation</text>
+  <text x="480" y="68" text-anchor="middle" fill="#94a3b8" font-size="13">Hardware Isolation (Mediator) + Acoustic Voice Clustering (Remote Party A vs Party B)</text>
+
+  <!-- Tier 1 Group -->
+  <g transform="translate(35, 95)" filter="url(#shadow)">
+    <rect width="265" height="400" rx="12" fill="#1e293b" stroke="#334155" stroke-width="1.5"/>
+    <rect width="265" height="38" rx="12" fill="#0284c7"/>
+    <rect y="26" width="265" height="12" fill="#0284c7"/>
+    <text x="132" y="24" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="700">Tier 1: Hardware Separation</text>
+
+    <!-- Mic Node -->
+    <rect x="20" y="60" width="225" height="110" rx="8" fill="#0f172a" stroke="#38bdf8" stroke-width="1.5"/>
+    <text x="132" y="90" text-anchor="middle" fill="#38bdf8" font-size="14" font-weight="700">Microphone Input</text>
+    <text x="132" y="112" text-anchor="middle" fill="#f1f5f9" font-size="12" font-weight="600">Track 1: Mediator (You)</text>
+    <rect x="35" y="125" width="195" height="28" rx="4" fill="#0369a1"/>
+    <text x="132" y="143" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="600">100% Guaranteed Isolation</text>
+
+    <!-- Loopback Node -->
+    <rect x="20" y="230" width="225" height="135" rx="8" fill="#0f172a" stroke="#38bdf8" stroke-width="1.5"/>
+    <text x="132" y="260" text-anchor="middle" fill="#38bdf8" font-size="14" font-weight="700">WASAPI Loopback</text>
+    <text x="132" y="282" text-anchor="middle" fill="#f1f5f9" font-size="12" font-weight="600">Track 2: Remote Audio</text>
+    <text x="132" y="306" text-anchor="middle" fill="#94a3b8" font-size="11">• Captures Zoom / Teams / Meet</text>
+    <text x="132" y="324" text-anchor="middle" fill="#94a3b8" font-size="11">• Contains Party A + Party B</text>
+    <text x="132" y="342" text-anchor="middle" fill="#38bdf8" font-size="11" font-weight="600">Zero Mediator Bleed / Crosstalk</text>
+  </g>
+
+  <!-- Connectors from Tier 1 to Tier 2 / Merger -->
+  <!-- Track 1 bypasses clustering straight to merger -->
+  <path d="M 300 150 L 665 150 L 665 200" stroke="#38bdf8" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+  <text x="480" y="140" text-anchor="middle" fill="#38bdf8" font-size="11" font-weight="600">Track 1 Direct Bypass (Instant Deterministic Label)</text>
+
+  <!-- Track 2 goes into Tier 2 Clustering -->
+  <path d="M 300 360 L 345 360" stroke="#38bdf8" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+
+  <!-- Tier 2 Group -->
+  <g transform="translate(345, 175)" filter="url(#shadow)">
+    <rect width="275" height="320" rx="12" fill="#1e293b" stroke="#334155" stroke-width="1.5"/>
+    <rect width="275" height="38" rx="12" fill="#059669"/>
+    <rect y="26" width="275" height="12" fill="#059669"/>
+    <text x="137" y="24" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="700">Tier 2: Remote Acoustic Diarization</text>
+
+    <!-- Feature Extraction -->
+    <rect x="20" y="55" width="235" height="65" rx="8" fill="#0f172a" stroke="#10b981" stroke-width="1.5"/>
+    <text x="137" y="78" text-anchor="middle" fill="#34d399" font-size="13" font-weight="600">51-D Voiceprint Extractor</text>
+    <text x="137" y="98" text-anchor="middle" fill="#94a3b8" font-size="11">MFCCs, Centroid, Contrast &amp; Energy</text>
+
+    <!-- Clustering Node -->
+    <rect x="20" y="145" width="235" height="65" rx="8" fill="#0f172a" stroke="#10b981" stroke-width="1.5"/>
+    <text x="137" y="168" text-anchor="middle" fill="#34d399" font-size="13" font-weight="600">Agglomerative Clustering</text>
+    <text x="137" y="188" text-anchor="middle" fill="#94a3b8" font-size="11">Cosine Metric • Separates N Speakers</text>
+
+    <!-- Cluster Outputs -->
+    <rect x="20" y="235" width="110" height="65" rx="8" fill="#0f172a" stroke="#34d399" stroke-width="1.5"/>
+    <text x="75" y="258" text-anchor="middle" fill="#6ee7b7" font-size="12" font-weight="600">Remote Spk 1</text>
+    <text x="75" y="278" text-anchor="middle" fill="#cbd5e1" font-size="11">Party A</text>
+
+    <rect x="145" y="235" width="110" height="65" rx="8" fill="#0f172a" stroke="#34d399" stroke-width="1.5"/>
+    <text x="200" y="258" text-anchor="middle" fill="#6ee7b7" font-size="12" font-weight="600">Remote Spk 2</text>
+    <text x="200" y="278" text-anchor="middle" fill="#cbd5e1" font-size="11">Party B</text>
+
+    <!-- Connectors -->
+    <path d="M 137 120 L 137 140" stroke="#10b981" stroke-width="1.5" fill="none" marker-end="url(#arrow-emerald)"/>
+    <path d="M 137 210 L 75 230" stroke="#10b981" stroke-width="1.5" fill="none"/>
+    <path d="M 137 210 L 200 230" stroke="#10b981" stroke-width="1.5" fill="none"/>
+  </g>
+
+  <!-- Connectors from Tier 2 to Merged Transcript -->
+  <path d="M 620 440 L 665 440 L 665 300" stroke="#10b981" stroke-width="2" fill="none" marker-end="url(#arrow-emerald)"/>
+
+  <!-- Merged Output Group -->
+  <g transform="translate(665, 95)" filter="url(#shadow)">
+    <rect width="260" height="400" rx="12" fill="#1e293b" stroke="#334155" stroke-width="1.5"/>
+    <rect width="260" height="38" rx="12" fill="#7c3aed"/>
+    <rect y="26" width="260" height="12" fill="#7c3aed"/>
+    <text x="130" y="24" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="700">Chronological Transcript</text>
+
+    <rect x="15" y="55" width="230" height="50" rx="8" fill="#0f172a" stroke="#a855f7" stroke-width="1.5"/>
+    <text x="130" y="77" text-anchor="middle" fill="#e9d5ff" font-size="12" font-weight="600">Time-Aligned Timeline Merger</text>
+    <text x="130" y="93" text-anchor="middle" fill="#94a3b8" font-size="10">Sorts speech segments by start time</text>
+
+    <!-- Transcript Box Output -->
+    <rect x="15" y="120" width="230" height="260" rx="8" fill="#020617" stroke="#334155" stroke-width="1"/>
+    
+    <text x="25" y="145" fill="#38bdf8" font-size="11" font-weight="600">[00:03] [Mediator (You)]:</text>
+    <text x="25" y="163" fill="#cbd5e1" font-size="10">Welcome both of you to this session.</text>
+
+    <text x="25" y="195" fill="#34d399" font-size="11" font-weight="600">[00:08] [Sarah (Party A)]:</text>
+    <text x="25" y="213" fill="#cbd5e1" font-size="10">Thank you. The agreed date was the 15th.</text>
+
+    <text x="25" y="245" fill="#f43f5e" font-size="11" font-weight="600">[00:14] [Mark (Party B)]:</text>
+    <text x="25" y="263" fill="#cbd5e1" font-size="10">We dispute that, clause 4 says month-end.</text>
+
+    <text x="25" y="295" fill="#38bdf8" font-size="11" font-weight="600">[00:20] [Mediator (You)]:</text>
+    <text x="25" y="313" fill="#cbd5e1" font-size="10">Let's look at the contract text together.</text>
+
+    <rect x="25" y="335" width="210" height="30" rx="4" fill="#1e293b" stroke="#a855f7" stroke-width="1"/>
+    <text x="130" y="354" text-anchor="middle" fill="#e9d5ff" font-size="10" font-weight="600">⚡ 1-Click Renameable in UI</text>
+  </g>
+</svg>

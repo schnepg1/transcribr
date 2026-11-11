@@ -1,0 +1,39 @@
+# Virtual environments
+venv/
+env/
+ENV/
+
+# Python bytecode & cache
+__pycache__/
+*.py[cod]
+*$py.class
+*.pytest_cache/
+
+# PyInstaller / Build outputs
+build/
+dist/
+
+# Editor & workspace folders
+.vscode/
+.idea/
+.freebuff/
+.superdesign/
+
+# Audio outputs, temp chunks, and recording cache (keep UI sound assets: on.wav, off.wav)
+temp_chunk_*.wav
+recorded_audio.wav
+transcription_job.wav
+recordings/*.wav
+recordings/exports/
+transcriptions/*.txt
+outputs/*.txt
+outputs/*.mp4
+outputs/*.srt
+outputs/*.vtt
+outputs/*.json
+*.zip
+
+# Logs
+*.log
+start_app.log
+*.tmp

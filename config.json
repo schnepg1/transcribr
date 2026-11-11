@@ -1,0 +1,38 @@
+{
+    "resolution": "1920x1080",
+    "display_mode": "Windowed",
+    "hotkey": "ctrl+alt+r",
+    "recording_mode": "both",
+    "transcription_model": "openai/whisper-large-v3",
+    "remote_speakers_count": 2,
+    "auto_transcribe": true,
+    "subtitle_defaults": {
+        "preset": "Short-form",
+        "style": {
+            "preset_name": "Custom",
+            "font_family": "Segoe UI",
+            "font_size_percent": 3.4,
+            "position": "bottom-center",
+            "vertical_offset_percent": -14.0,
+            "text_color": "#FFFFFF",
+            "active_word_color": "#65D9FF",
+            "outline_color": "#101010",
+            "background_color": "#000000",
+            "background_opacity": 0,
+            "outline_width": 2.0,
+            "shadow_depth": 0.0,
+            "effect": "Fade",
+            "bold": false,
+            "uppercase": false
+        },
+        "pause_removal": {
+            "enabled": false,
+            "minimum_pause_seconds": 0.5,
+            "keep_padding_seconds": 0.12,
+            "silence_threshold_db": -57.5
+        },
+        "burn_in": true,
+        "export_srt": true,
+        "export_vtt": false
+    }
+}

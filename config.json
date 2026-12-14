@@ -2,8 +2,8 @@
     "resolution": "1920x1080",
     "display_mode": "Windowed",
     "hotkey": "ctrl+alt+r",
-    "recording_mode": "both",
-    "transcription_model": "openai/whisper-large-v3",
+    "recording_mode": "mic",
+    "transcription_model": "nvidia/parakeet-tdt-0.6b-v3",
     "remote_speakers_count": 2,
     "auto_transcribe": true,
     "subtitle_defaults": {

@@ -9,6 +9,9 @@ from gui_app import RecordingIndicatorGUI
 from audio_recorder import AudioRecorder
 from recording_history import history_manager
 from conversation_pipeline import process_conversation_transcription
+from parakeet_pipeline import ParakeetTDTPipeline, is_parakeet_tdt_model
+from streaming_transcriber import StreamingTranscriber
+from voice_isolation import VoiceCleaner
 import os # Import os module for path manipulation
 from datetime import datetime
 import json
@@ -99,7 +102,13 @@ def preview_subtitle_pause_cuts(audio_path):
     """Return word timestamps so the editor can preview the exact cut plan."""
     if pipe is None:
         raise RuntimeError("The transcription model has not finished loading yet.")
-    return transcribe_with_subtitle_timestamps(pipe, audio_path)
+    with pipeline_lock:
+        return transcribe_with_subtitle_timestamps(pipe, audio_path)
+
+
+def clean_audio_file_from_gui(input_path, output_path):
+    """Isolate a recording and release the model when the job ends."""
+    return VoiceCleaner().clean_file(input_path, output_path)
 
 
 gui = RecordingIndicatorGUI(
@@ -107,11 +116,14 @@ gui = RecordingIndicatorGUI(
     batch_transcribe_callback=batch_transcribe_audio_files_from_gui,
     subtitle_callback=subtitle_video_from_gui,
     subtitle_preview_callback=preview_subtitle_pause_cuts,
+    clean_audio_callback=clean_audio_file_from_gui,
 )
 # GUI will be run in the main thread
 
 # --- Audio Recording Setup ---
 current_model_id = "openai/whisper-large-v3"
+pipeline_lock = threading.RLock()
+recording_lock = threading.Lock()
 
 def play_sound(filename):
     """Plays a WAV file using winsound."""
@@ -122,6 +134,7 @@ def play_sound(filename):
 
 recorder = AudioRecorder(target_sample_rate=16000)
 active_recording_entry_id = None
+active_streaming_session = None
 sample_rate = 16000
 
 def is_recording():
@@ -133,14 +146,30 @@ def on_hotkey():
     else:
         start_recording()
 
+def _transcribe_live_chunk(audio_chunk, sr):
+    """Transcribe an in-memory 16 kHz float32 audio chunk with the active model."""
+    with pipeline_lock:
+        active_pipe = pipe
+        if active_pipe is None:
+            return ""
+        audio_input = {"raw": np.asarray(audio_chunk, dtype=np.float32), "sampling_rate": int(sr)}
+        try:
+            res = active_pipe(audio_input, return_timestamps=False)
+        except TypeError:
+            res = active_pipe(audio_input)
+        return (res.get("text") or "").strip() if isinstance(res, dict) else str(res).strip()
+
 def start_recording():
-    global active_recording_entry_id
-    if not recorder.is_recording:
+    global active_recording_entry_id, active_streaming_session
+    with recording_lock:
+        if recorder.is_recording:
+            return
+
         play_sound("on.wav")
         mode = gui.get_recording_mode()
         entry_id = f"rec_{datetime.now().strftime('%Y%m%d_%H%M%S')}"
         active_recording_entry_id = entry_id
-        
+
         history_manager.add_entry(
             entry_id=entry_id,
             mode=mode,
@@ -149,19 +178,59 @@ def start_recording():
             model=current_model_id,
             status="recording",
         )
-        
-        recorder.start_recording(mode=mode)
+
+        try:
+            recorder.start_recording(mode=mode)
+        except Exception as exc:
+            history_manager.update_entry(entry_id, status="error", error=str(exc))
+            gui.log_message(f"Failed to start recording: {exc}")
+            gui.refresh_history_window()
+            return
+
+        streaming_enabled = gui.get_streaming_mode()
+        active_streaming_session = None
+        if streaming_enabled:
+            if pipe is not None:
+                gui.begin_stream_session()
+                # Parakeet TDT runs much faster per pass than Whisper Large-v3
+                update_interval = 1.2 if is_parakeet_tdt_model(current_model_id) else 2.5
+                session = StreamingTranscriber(
+                    recorder=recorder,
+                    transcribe_fn=_transcribe_live_chunk,
+                    on_utterance_update=gui.update_stream_utterance,
+                    on_log=gui.log_message,
+                    update_interval_s=update_interval,
+                )
+                active_streaming_session = session
+                session.start()
+            else:
+                gui.log_message("Streaming skipped: transcription model is still loading.")
+
         gui.update_recording_ui(True)
-        gui.log_message(f"Recording started ({mode.upper()} mode)... Press hotkey or Stop to finish.")
+        stream_note = ", Streaming ON" if active_streaming_session is not None else ""
+        gui.log_message(f"Recording started ({mode.upper()} mode{stream_note})... Press hotkey or Stop to finish.")
 
 def stop_recording():
-    global active_recording_entry_id
-    if recorder.is_recording:
+    global active_recording_entry_id, active_streaming_session
+    with recording_lock:
+        if not recorder.is_recording:
+            return
+
+        entry_id = active_recording_entry_id
+        stream_session = active_streaming_session
+        active_streaming_session = None
+
         play_sound("off.wav")
         gui.log_message("Recording stopped. Saving audio tracks...")
         gui.update_recording_ui(False)
-        
-        rec_data = recorder.stop_recording(filename_prefix=active_recording_entry_id)
+
+        rec_data = recorder.stop_recording(filename_prefix=entry_id)
+
+        # Snapshot any trailing audio chunks into the stream queue right away so a
+        # subsequent recording cannot overwrite AudioRecorder's internal chunk lists.
+        if stream_session is not None:
+            stream_session.request_stop_and_flush(timeout=2.0)
+
         if not rec_data:
             gui.log_message("No audio captured.")
             return
@@ -170,26 +239,85 @@ def stop_recording():
         mixed_path = rec_data.get("mixed_path") or rec_data.get("audio_path")
         mic_path = rec_data.get("mic_path")
         desktop_path = rec_data.get("desktop_path")
-        mode = rec_data.get("mode", "mic")
-        
+        auto_transcribe = gui.get_auto_transcribe()
+
         history_manager.update_entry(
-            active_recording_entry_id,
+            entry_id,
             duration=duration,
             audio_path=mixed_path,
             mic_path=mic_path,
             desktop_path=desktop_path,
-            status="transcribing" if gui.get_auto_transcribe() else "recorded",
+            status="transcribing" if (stream_session is not None or auto_transcribe) else "recorded",
         )
         gui.log_message(f"Saved audio ({duration:.1f}s): {mixed_path}")
-        
-        if gui.history_window and gui.history_window.winfo_exists():
-            gui.history_window._refresh_list()
-            
-        if gui.get_auto_transcribe():
+        gui.refresh_history_window()
+
+        if stream_session is not None:
             threading.Thread(
-                target=lambda: _process_recording_job(active_recording_entry_id, rec_data),
+                target=lambda: _finalize_streaming_job(entry_id, rec_data, stream_session),
                 daemon=True,
             ).start()
+        elif auto_transcribe:
+            threading.Thread(
+                target=lambda: _process_recording_job(entry_id, rec_data),
+                daemon=True,
+            ).start()
+
+def _finalize_streaming_job(entry_id, rec_data, stream_session):
+    """Waits for the final streamed chunk, saves history, and runs dual-track diarization if needed."""
+    gui.set_ui_enabled(False)
+    gui.set_status("transcribing")
+    try:
+        stream_result = stream_session.wait_for_completion()
+        full_text = stream_result.get("full_text", "")
+        segments = stream_result.get("segments", [])
+        mode = rec_data.get("mode", "mic")
+
+        if mode == "both" and gui.get_auto_transcribe() and pipe is not None:
+            gui.log_message("Finalizing dual-track speaker diarization for History...")
+            mic_p = rec_data.get("mic_path")
+            desk_p = rec_data.get("desktop_path")
+            spk_count = gui.get_remote_speakers_count()
+
+            result = process_conversation_transcription(
+                transcribe_fn=transcribe_to_chunks,
+                mic_audio_path=mic_p,
+                desktop_audio_path=desk_p,
+                remote_speaker_count=spk_count,
+                log=gui.log_message,
+            )
+            history_manager.set_transcript_result(
+                entry_id,
+                segments=result["segments"],
+                full_text=result["full_text"],
+                speaker_map=result["speaker_map"],
+                model_used=current_model_id,
+            )
+            if not full_text and result["full_text"]:
+                gui.set_transcription_result(result["full_text"])
+            elif gui.get_auto_copy() and result["full_text"]:
+                gui.copy_text_to_clipboard(result["full_text"])
+            gui.log_message("Streaming + conversation diarization complete!")
+        else:
+            history_manager.set_transcript_result(
+                entry_id,
+                segments=segments,
+                full_text=full_text,
+                model_used=current_model_id,
+            )
+            if full_text:
+                gui.log_message("Streaming transcription complete!")
+                if gui.get_auto_copy():
+                    gui.copy_text_to_clipboard(full_text)
+            else:
+                gui.log_message("Streaming finished (no speech detected).")
+    except Exception as e:
+        gui.log_message(f"Streaming finalization error: {e}")
+        history_manager.update_entry(entry_id, status="error", error=str(e))
+    finally:
+        gui.set_status("idle")
+        gui.set_ui_enabled(True)
+        gui.refresh_history_window()
 
 def _process_recording_job(entry_id, rec_data):
     """Processes automatic transcription for single or dual conversation tracks."""
@@ -224,9 +352,6 @@ def _process_recording_job(entry_id, rec_data):
 
             gui.set_transcription_result(result["full_text"])
             gui.log_message("Conversation transcription and speaker diarization complete!")
-            if gui.auto_copy_var.get():
-                pyperclip.copy(result["full_text"])
-                gui.log_message("Copied conversation to clipboard.")
         else:
             audio_p = rec_data.get("audio_path") or rec_data.get("mixed_path")
             segments = transcribe_to_chunks(audio_p)
@@ -240,9 +365,6 @@ def _process_recording_job(entry_id, rec_data):
             )
             gui.set_transcription_result(full_text)
             gui.log_message("Transcription complete!")
-            if gui.auto_copy_var.get():
-                pyperclip.copy(full_text)
-                gui.log_message("Copied text to clipboard.")
 
     except Exception as e:
         gui.log_message(f"Transcription error: {e}")
@@ -250,33 +372,33 @@ def _process_recording_job(entry_id, rec_data):
     finally:
         gui.set_status("idle")
         gui.set_ui_enabled(True)
-        if gui.history_window and gui.history_window.winfo_exists():
-            gui.history_window._refresh_list()
+        gui.refresh_history_window()
 
 def transcribe_to_chunks(audio_path):
     """Extracts timestamped chunks using the active transcription model."""
-    if pipe is None:
-        raise RuntimeError("Model not loaded.")
-    try:
-        res = pipe(audio_path, return_timestamps=True, chunk_length_s=30, batch_size=1)
-        chunks = res.get("chunks", [])
-        if chunks:
-            segments = []
-            for c in chunks:
-                ts = c.get("timestamp")
-                start = float(ts[0]) if (ts and ts[0] is not None) else 0.0
-                end = float(ts[1]) if (ts and len(ts) > 1 and ts[1] is not None) else start + 1.5
-                text = c.get("text", "").strip()
-                if text:
-                    segments.append({"start": start, "end": end, "text": text})
-            if segments:
-                return segments
-        text = res.get("text", "").strip()
-        return [{"start": 0.0, "end": 1.0, "text": text}] if text else []
-    except Exception:
-        res = pipe(audio_path)
-        text = res.get("text", "").strip()
-        return [{"start": 0.0, "end": 1.0, "text": text}] if text else []
+    with pipeline_lock:
+        if pipe is None:
+            raise RuntimeError("Model not loaded.")
+        try:
+            res = pipe(audio_path, return_timestamps=True, chunk_length_s=30, batch_size=1)
+            chunks = res.get("chunks", [])
+            if chunks:
+                segments = []
+                for c in chunks:
+                    ts = c.get("timestamp")
+                    start = float(ts[0]) if (ts and ts[0] is not None) else 0.0
+                    end = float(ts[1]) if (ts and len(ts) > 1 and ts[1] is not None) else start + 1.5
+                    text = c.get("text", "").strip()
+                    if text:
+                        segments.append({"start": start, "end": end, "text": text})
+                if segments:
+                    return segments
+            text = res.get("text", "").strip()
+            return [{"start": 0.0, "end": 1.0, "text": text}] if text else []
+        except Exception:
+            res = pipe(audio_path)
+            text = res.get("text", "").strip()
+            return [{"start": 0.0, "end": 1.0, "text": text}] if text else []
 
 def on_retranscribe_from_history(entry):
     def worker():
@@ -293,151 +415,6 @@ def on_retranscribe_from_history(entry):
 gui.set_stop_callback(stop_recording)
 gui.set_toggle_recording_callback(on_hotkey)
 gui.set_retranscribe_callback(on_retranscribe_from_history)
-
-# --- Streaming Logic ---
-import queue
-
-# Queue for streaming chunks to prevent thread pile-up
-streaming_queue = queue.Queue()
-
-def streaming_worker():
-    """Background thread that chunks audio and puts paths into a queue."""
-    global is_recording, audio_data
-    
-    first_chunk_duration = 2 # Faster first response
-    regular_chunk_duration = 5
-    
-    chunk_duration = first_chunk_duration
-    last_chunk_index = 0
-    is_first_chunk = True
-    
-    gui.log_message("Stream worker started.")
-    
-    # Start the consumer thread
-    threading.Thread(target=streaming_consumer, daemon=True).start()
-    
-    next_process_time = time.time() + chunk_duration
-
-    while is_recording:
-        # Sleep in small increments to respond to stop_recording quicker
-        while time.time() < next_process_time and is_recording:
-            time.sleep(0.1)
-        
-        # Snapshot current audio data
-        current_data = list(audio_data) # Copy list reference
-        total_blocks = len(current_data)
-        
-        if total_blocks > last_chunk_index:
-            new_blocks = current_data[last_chunk_index:]
-            last_chunk_index = total_blocks
-            
-            if new_blocks:
-                try:
-                    chunk_array = np.concatenate(new_blocks, axis=0)
-                    temp_chunk_file = f"temp_chunk_{int(time.time())}.wav"
-                    wavfile_write(temp_chunk_file, sample_rate, chunk_array)
-                    
-                    # Put chunk path into queue
-                    streaming_queue.put(temp_chunk_file)
-                    
-                except Exception as e:
-                    print(f"Streaming Chunk Error: {e}")
-        
-        # Update scheduling
-        if is_first_chunk:
-            chunk_duration = regular_chunk_duration
-            is_first_chunk = False
-        next_process_time = time.time() + chunk_duration
-
-    # --- Flush remaining audio on stop ---
-    # When is_recording becomes False, we might have leftover audio since the last chunk.
-    current_data = list(audio_data)
-    total_blocks = len(current_data)
-    if total_blocks > last_chunk_index:
-        new_blocks = current_data[last_chunk_index:]
-        if new_blocks:
-            gui.log_message("Flushing final streaming chunk...")
-            try:
-                chunk_array = np.concatenate(new_blocks, axis=0)
-                temp_chunk_file = f"temp_chunk_flush_{int(time.time())}.wav"
-                wavfile_write(temp_chunk_file, sample_rate, chunk_array)
-                streaming_queue.put(temp_chunk_file)
-            except Exception as e:
-                print(f"Streaming Flush Error: {e}")
-
-
-def streaming_consumer():
-    """Consumer thread that processes chunks sequentially from the queue."""
-    while True: 
-        try:
-            # Block until an item is available, with timeout to check for exit
-            chunk_path = streaming_queue.get(timeout=2) 
-        except queue.Empty:
-            if not is_recording and streaming_queue.empty():
-                 break # Exit if recording stopped and queue is empty
-            continue
-
-        if chunk_path is None: continue
-
-        _transcribe_chunk(chunk_path)
-        streaming_queue.task_done()
-
-def _transcribe_chunk(chunk_path):
-    """Transcribes a single chunk and updates GUI without clearing text."""
-    try:
-        if pipe is None: 
-            # If pipe isn't ready, just delete the chunk to prevent buildup
-             try: os.remove(chunk_path)
-             except: pass
-             return
-        
-        # Load and transcribe
-        import librosa 
-        
-        # Pipe can take filename directly
-        result = pipe(chunk_path, return_timestamps=True)
-        text = result['text'].strip()
-        
-        if text:
-            gui.set_transcription_result(text)  # This appends by default
-            
-            # Paste words one by one if not focused on the app
-            if not gui.is_transcription_text_focused():
-                words = text.split()
-                
-                # Adaptive speed: If queue has pending items, speed up significantly
-                queue_size = streaming_queue.qsize()
-                base_delay = 0.05
-                if queue_size > 0:
-                     base_delay = 0.005 # 10x faster if we are lagging behind
-                
-                for word in words:
-                    try:
-                        pyperclip.copy(word)
-                        # specialized paste for stability
-                        pyautogui.hotkey('ctrl', 'v')
-                        
-                        # Only sleep if we aren't rushing
-                        if base_delay > 0.01:
-                             time.sleep(base_delay) # Small buffer for paste to register
-                        else:
-                             time.sleep(0.001) # Minimal sleep to prevent UI freeze
-                             
-                        pyautogui.write(" ")
-                        
-                        if base_delay > 0.01:
-                            time.sleep(base_delay) # Delay between words for effect
-                            
-                    except Exception as paste_e:
-                        print(f"Paste error: {paste_e}")
-            
-        # Cleanup
-        try:
-            os.remove(chunk_path)
-        except: pass
-        
-    except Exception as e:
-        print(f"Chunk Transcription Failed: {e}")
 
 def _transcribe_and_update_gui(audio_filepath, paste_to_cursor=False, write_to_file=True):
     """Helper function to run transcription and update GUI."""
@@ -519,13 +496,14 @@ def _create_video_subtitles(request):
                 gui.log_message("Using the speech analysis already verified in the cut preview...")
                 result = preview_transcript
             else:
-                gui.log_message("Generating word-level timestamps with Whisper...")
-                result = transcribe_with_subtitle_timestamps(
-                    pipe,
-                    audio_path,
-                    log=gui.log_message,
-                    progress=lambda value: gui.update_progress(8 + int(value * 0.5)),
-                )
+                gui.log_message("Generating word-level timestamps with active model...")
+                with pipeline_lock:
+                    result = transcribe_with_subtitle_timestamps(
+                        pipe,
+                        audio_path,
+                        log=gui.log_message,
+                        progress=lambda value: gui.update_progress(8 + int(value * 0.5)),
+                    )
             text = result.get("text", "").strip()
             if text:
                 gui.set_transcription_result(text)
@@ -596,12 +574,13 @@ def transcribe_audio(
                 end_sample = min((i + 1) * chunk_size_samples, len(y))
                 chunk_audio = y[start_sample:end_sample]
 
-                chunk_output = pipe(
-                    {"sampling_rate": sr, "raw": chunk_audio},
-                    chunk_length_s=fixed_chunk_length_s,
-                    batch_size=24,
-                    return_timestamps=True,
-                )
+                with pipeline_lock:
+                    chunk_output = pipe(
+                        {"sampling_rate": sr, "raw": chunk_audio},
+                        chunk_length_s=fixed_chunk_length_s,
+                        batch_size=24,
+                        return_timestamps=True,
+                    )
                 all_outputs.append(chunk_output)
 
                 # Update progress bar
@@ -720,70 +699,109 @@ gui.set_model_change_callback(switch_model)
 
 def load_pipeline(target_model_id=None):
     """Loads the transcription pipeline in a separate thread."""
-    global pipe
+    global pipe, current_model_id
     try:
         gui.set_status("loading")
         gui.set_ui_enabled(False)
         gui.start_loading_animation("Loading transcription model...")
         gui.log_message("Loading transcription pipeline...")
+        import gc
         import torch
-        device_str = "cuda:0" if torch.cuda.is_available() else "cpu"
-        gui.log_message(f"Torch Version: {torch.__version__}")
-        gui.log_message(f"CUDA Available: {torch.cuda.is_available()}")
-        gui.log_message(f"Selected Device: {device_str}")
-        
-        if torch.cuda.is_available():
-            gui.log_message(f"GPU Name: {torch.cuda.get_device_name(0)}")
 
-        from transformers import (
-            AutoModelForSpeechSeq2Seq,
-            AutoProcessor,
-            pipeline,
-            logging as tf_logging,
-        )
-        from transformers.utils import is_flash_attn_2_available
-        import warnings
+        with pipeline_lock:
+            if pipe is not None:
+                pipe = None
+                gc.collect()
+                if torch.cuda.is_available():
+                    torch.cuda.empty_cache()
 
-        # Suppress specific cluttering warnings
-        tf_logging.set_verbosity_error()
-        warnings.filterwarnings("ignore", message=".*attention_mask.*")
-        warnings.filterwarnings("ignore", message=".*sequentially on GPU.*")
+            device_str = "cuda:0" if torch.cuda.is_available() else "cpu"
+            gui.log_message(f"Torch Version: {torch.__version__}")
+            gui.log_message(f"CUDA Available: {torch.cuda.is_available()}")
+            gui.log_message(f"Selected Device: {device_str}")
 
-        if target_model_id is None:
-            target_model_id = gui.get_transcription_model() or "openai/whisper-large-v3"
-        current_model_id = target_model_id
+            if torch.cuda.is_available():
+                gui.log_message(f"GPU Name: {torch.cuda.get_device_name(0)}")
 
-        if target_model_id == "openai/whisper-large-v3":
-            model_load_kwargs = {
-                "torch_dtype": torch.float16 if torch.cuda.is_available() else torch.float32,
-                "attn_implementation": "flash_attention_2" if is_flash_attn_2_available() else "sdpa",
-            }
-            try:
-                model = AutoModelForSpeechSeq2Seq.from_pretrained(
-                    target_model_id, local_files_only=True, **model_load_kwargs
+            from transformers import (
+                AutoModelForSpeechSeq2Seq,
+                AutoProcessor,
+                pipeline,
+                logging as tf_logging,
+            )
+            from transformers.utils import is_flash_attn_2_available
+            import warnings
+
+            # Suppress specific cluttering warnings
+            tf_logging.set_verbosity_error()
+            warnings.filterwarnings("ignore", message=".*attention_mask.*")
+            warnings.filterwarnings("ignore", message=".*sequentially on GPU.*")
+
+            if target_model_id is None:
+                target_model_id = gui.get_transcription_model() or "openai/whisper-large-v3"
+            current_model_id = target_model_id
+
+            if target_model_id == "openai/whisper-large-v3":
+                whisper_dtype = torch.float16 if torch.cuda.is_available() else torch.float32
+                model_load_kwargs = {
+                    "attn_implementation": "flash_attention_2" if is_flash_attn_2_available() else "sdpa",
+                }
+                def _load_whisper(local_only: bool):
+                    try:
+                        m = AutoModelForSpeechSeq2Seq.from_pretrained(
+                            target_model_id,
+                            local_files_only=local_only,
+                            dtype=whisper_dtype,
+                            **model_load_kwargs,
+                        )
+                    except TypeError:
+                        m = AutoModelForSpeechSeq2Seq.from_pretrained(
+                            target_model_id,
+                            local_files_only=local_only,
+                            torch_dtype=whisper_dtype,
+                            **model_load_kwargs,
+                        )
+                    p = AutoProcessor.from_pretrained(target_model_id, local_files_only=local_only)
+                    return m, p
+
+                try:
+                    model, processor = _load_whisper(local_only=True)
+                    gui.log_message("Using cached Whisper model (no internet connection required).")
+                except OSError:
+                    gui.log_message("Whisper model is not fully cached; downloading it now...")
+                    model, processor = _load_whisper(local_only=False)
+
+                pipe = pipeline(
+                    "automatic-speech-recognition",
+                    model=model,
+                    tokenizer=processor.tokenizer,
+                    feature_extractor=processor.feature_extractor,
+                    device=device_str,
                 )
-                processor = AutoProcessor.from_pretrained(target_model_id, local_files_only=True)
-                gui.log_message("Using cached Whisper model (no internet connection required).")
-            except OSError:
-                gui.log_message("Whisper model is not fully cached; downloading it now...")
-                model = AutoModelForSpeechSeq2Seq.from_pretrained(target_model_id, **model_load_kwargs)
-                processor = AutoProcessor.from_pretrained(target_model_id)
-
-            pipe = pipeline(
-                "automatic-speech-recognition",
-                model=model,
-                tokenizer=processor.tokenizer,
-                feature_extractor=processor.feature_extractor,
-                device=device_str,
-            )
-        else:
-            gui.log_message(f"Initializing {target_model_id} pipeline...")
-            pipe = pipeline(
-                "automatic-speech-recognition",
-                model=target_model_id,
-                device=device_str,
-                torch_dtype=torch.float16 if torch.cuda.is_available() else torch.float32,
-            )
+            elif is_parakeet_tdt_model(target_model_id):
+                gui.log_message(f"Initializing {target_model_id} pipeline...")
+                pipe = ParakeetTDTPipeline.from_pretrained(
+                    target_model_id,
+                    device=device_str,
+                    log=gui.log_message,
+                )
+            else:
+                gui.log_message(f"Initializing {target_model_id} pipeline...")
+                other_dtype = torch.float16 if torch.cuda.is_available() else torch.float32
+                try:
+                    pipe = pipeline(
+                        "automatic-speech-recognition",
+                        model=target_model_id,
+                        device=device_str,
+                        dtype=other_dtype,
+                    )
+                except TypeError:
+                    pipe = pipeline(
+                        "automatic-speech-recognition",
+                        model=target_model_id,
+                        device=device_str,
+                        torch_dtype=other_dtype,
+                    )
 
         gui.log_message(f"Transcription pipeline ({target_model_id}) loaded successfully.")
         gui.set_status("idle")
@@ -810,7 +828,7 @@ if __name__ == "__main__":
         gui.log_message("Ctrl+Shift is not a valid hotkey combination. Using Ctrl+Alt+R instead.")
         hotkey = 'ctrl+alt+r'
     gui.log_message(f"Press {hotkey.replace('+', '+')} to start/stop recording.")
-    keyboard.add_hotkey(hotkey, on_hotkey)
+    keyboard.add_hotkey(hotkey, lambda: gui.schedule_on_main_thread(on_hotkey))
 
     def _start_pipeline_thread():
         threading.Thread(target=load_pipeline, daemon=True).start()

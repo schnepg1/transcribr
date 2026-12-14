@@ -1,6 +1,6 @@
-# Insanely Fast Whisper Test Application
+# TranscribR
 
-This application provides a GUI for recording audio and transcribing it using the Whisper model. It also includes hotkey functionality for quick recording.
+A desktop app for recording, transcribing, and subtitling audio/video with Whisper.
 
 ## Installation and Setup
 
@@ -66,6 +66,39 @@ To set up and run this application on your computer, please follow these steps:
 *   **Settings**: Click the "⚙️ Settings" button to adjust display settings or view transcription time estimates.
 *   **Exit Fullscreen**: If in fullscreen mode, press `Esc` to exit fullscreen.
 *   **Close Application**: Click the "X" button in the top right of the application window to close it.
+
+## Clean a recording with Inworld Voice Isolator
+
+With Python 3.10 or later, install the optional dependency from the project folder in your virtual environment.
+
+```powershell
+python -m pip install -r requirements-voice-isolation.txt
+```
+
+In the desktop app, click **Clean Audio File** below the transcription box, select a recording, and choose where to save the cleaned WAV. The app shows the saved path when cleanup finishes.
+
+To clean a recording from the terminal, run the following command.
+
+```powershell
+python -m voice_isolation "recordings/my recording.wav" "recordings/my recording cleaned.wav" --json
+```
+
+The command runs the Inworld Voice Isolator recording model locally. The first run downloads and caches the 256 MB checkpoint. [Inworld model card](https://huggingface.co/inworld/voice-isolator)
+
+The output is a mono, 48 kHz float WAV. Omit the output path to create `<input-stem>_cleaned.wav` next to the original. Choose a new filename if the output already exists. `--json` prints the absolute path in the `output_path` field and errors go to stderr with a nonzero exit code.
+
+WAV, FLAC, MP3, and Ogg inputs use libsndfile. Install FFmpeg on `PATH` to read formats such as M4A and WebM. Device selection is automatic. Use `--device cpu` to force CPU or `--checkpoint path/to/denoiser.safetensors` to use a local copy of the model.
+
+Python callers can reuse a loaded model across recordings.
+
+```python
+from voice_isolation import VoiceCleaner
+
+cleaner = VoiceCleaner()
+cleaned = cleaner.clean_file("recordings/my recording.wav")
+```
+
+For an agent working in this repository, use the [clean-recording skill](.agents/skills/clean-recording/SKILL.md).
 
 ## Troubleshooting
 

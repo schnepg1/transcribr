@@ -208,6 +208,103 @@ class AudioRecorder:
                 break
             time.sleep(0.01)
 
+    def _convert_pcm_chunks_to_mono_16k(
+        self,
+        raw_chunks,
+        channels: int,
+        sample_rate: int,
+        front_two_only: bool = False,
+    ) -> Optional[np.ndarray]:
+        """Convert raw int16 PCM byte chunks to mono float32 at target_sample_rate."""
+        if not raw_chunks or channels <= 0 or sample_rate <= 0:
+            return None
+
+        raw_bytes = b"".join(raw_chunks)
+        if not raw_bytes:
+            return None
+
+        frame_bytes = channels * 2  # int16 = 2 bytes per sample
+        usable_bytes = (len(raw_bytes) // frame_bytes) * frame_bytes
+        if usable_bytes <= 0:
+            return None
+
+        arr = np.frombuffer(raw_bytes[:usable_bytes], dtype=np.int16).astype(np.float32) / 32768.0
+        if channels > 1:
+            arr = arr.reshape(-1, channels)
+            if front_two_only:
+                arr = arr[:, :2].mean(axis=1)
+            else:
+                arr = arr.mean(axis=1)
+
+        if arr.size == 0:
+            return None
+
+        if sample_rate != self.target_sample_rate:
+            arr = scipy.signal.resample_poly(arr, self.target_sample_rate, sample_rate).astype(np.float32)
+
+        return np.ascontiguousarray(arr, dtype=np.float32)
+
+    def read_live_audio_chunk(
+        self,
+        mic_cursor: int = 0,
+        loop_cursor: int = 0,
+    ) -> Tuple[Optional[np.ndarray], int, int]:
+        """Non-blocking snapshot of newly recorded audio since the given chunk cursors.
+
+        Returns (mono_16k_float32_or_None, next_mic_cursor, next_loop_cursor).
+        Safe to call from a background streaming thread while recording is active
+        or immediately after stop_recording() to flush trailing audio.
+        """
+        mic_list = self._mic_chunks
+        loop_list = self._loop_chunks
+        mic_info = self._mic_info
+        loop_info = self._loop_info
+        mode = self.mode
+
+        next_mic_cursor = len(mic_list)
+        next_loop_cursor = len(loop_list)
+
+        mic_audio = None
+        if mode in ("mic", "both") and mic_info and next_mic_cursor > mic_cursor:
+            mic_slice = mic_list[mic_cursor:next_mic_cursor]
+            mic_audio = self._convert_pcm_chunks_to_mono_16k(
+                mic_slice,
+                channels=int(mic_info["maxInputChannels"]),
+                sample_rate=int(mic_info["defaultSampleRate"]),
+                front_two_only=False,
+            )
+
+        desktop_audio = None
+        if mode in ("desktop", "both") and loop_info and next_loop_cursor > loop_cursor:
+            loop_slice = loop_list[loop_cursor:next_loop_cursor]
+            desktop_audio = self._convert_pcm_chunks_to_mono_16k(
+                loop_slice,
+                channels=int(loop_info["maxInputChannels"]),
+                sample_rate=int(loop_info["defaultSampleRate"]),
+                front_two_only=True,
+            )
+
+        if mode == "mic":
+            return mic_audio, next_mic_cursor, next_loop_cursor
+        if mode == "desktop":
+            return desktop_audio, next_mic_cursor, next_loop_cursor
+
+        # mode == "both": mix available slices cleanly
+        if mic_audio is None and desktop_audio is None:
+            return None, next_mic_cursor, next_loop_cursor
+        if mic_audio is None:
+            return desktop_audio, next_mic_cursor, next_loop_cursor
+        if desktop_audio is None:
+            return mic_audio, next_mic_cursor, next_loop_cursor
+
+        max_len = max(len(mic_audio), len(desktop_audio))
+        if len(mic_audio) < max_len:
+            mic_audio = np.pad(mic_audio, (0, max_len - len(mic_audio)))
+        if len(desktop_audio) < max_len:
+            desktop_audio = np.pad(desktop_audio, (0, max_len - len(desktop_audio)))
+        mixed = np.clip(0.5 * mic_audio + 0.5 * desktop_audio, -1.0, 1.0).astype(np.float32)
+        return mixed, next_mic_cursor, next_loop_cursor
+
     def stop_recording(self, filename_prefix: Optional[str] = None) -> Dict[str, Any]:
         """Stops recording, processes captured audio, resamples to target_sample_rate,
 
@@ -262,31 +359,21 @@ class AudioRecorder:
 
             # Process Mic chunks
             if self._mic_chunks and self._mic_info:
-                mic_raw = b"".join(self._mic_chunks)
-                mic_ch = int(self._mic_info["maxInputChannels"])
-                mic_sr = int(self._mic_info["defaultSampleRate"])
-                mic_arr = np.frombuffer(mic_raw, dtype=np.int16).astype(np.float32) / 32768.0
-                if mic_ch > 1:
-                    mic_arr = mic_arr.reshape(-1, mic_ch).mean(axis=1)
-                if mic_sr != self.target_sample_rate:
-                    mic_audio_16k = scipy.signal.resample_poly(mic_arr, self.target_sample_rate, mic_sr)
-                else:
-                    mic_audio_16k = mic_arr
+                mic_audio_16k = self._convert_pcm_chunks_to_mono_16k(
+                    self._mic_chunks,
+                    channels=int(self._mic_info["maxInputChannels"]),
+                    sample_rate=int(self._mic_info["defaultSampleRate"]),
+                    front_two_only=False,
+                )
 
             # Process Desktop loopback chunks
             if self._loop_chunks and self._loop_info:
-                loop_raw = b"".join(self._loop_chunks)
-                loop_ch = int(self._loop_info["maxInputChannels"])
-                loop_sr = int(self._loop_info["defaultSampleRate"])
-                loop_arr = np.frombuffer(loop_raw, dtype=np.int16).astype(np.float32) / 32768.0
-                if loop_ch > 1:
-                    loop_arr = loop_arr.reshape(-1, loop_ch)
-                    # Average front-left and front-right channels
-                    loop_arr = loop_arr[:, :2].mean(axis=1)
-                if loop_sr != self.target_sample_rate:
-                    desktop_audio_16k = scipy.signal.resample_poly(loop_arr, self.target_sample_rate, loop_sr)
-                else:
-                    desktop_audio_16k = loop_arr
+                desktop_audio_16k = self._convert_pcm_chunks_to_mono_16k(
+                    self._loop_chunks,
+                    channels=int(self._loop_info["maxInputChannels"]),
+                    sample_rate=int(self._loop_info["defaultSampleRate"]),
+                    front_two_only=True,
+                )
 
             # Handle outputs based on mode
             if self.mode == "both":

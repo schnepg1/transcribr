@@ -5,6 +5,7 @@ import sys
 import logging
 import time
 import json
+from pathlib import Path
 from tkinter import ttk
 
 from subtitle_style_editor import SubtitleStyleEditor
@@ -100,6 +101,7 @@ class RecordingIndicatorGUI:
         batch_transcribe_callback=None,
         subtitle_callback=None,
         subtitle_preview_callback=None,
+        clean_audio_callback=None,
     ):
         print("RecordingIndicatorGUI: Initializing GUI...")
         ctk.set_appearance_mode("System")  # Modes: "System" (default), "Dark", "Light"
@@ -110,6 +112,7 @@ class RecordingIndicatorGUI:
         self.batch_transcribe_callback = batch_transcribe_callback
         self.subtitle_callback = subtitle_callback
         self.subtitle_preview_callback = subtitle_preview_callback
+        self.clean_audio_callback = clean_audio_callback
         self.stop_recording_callback = None # Placeholder for stop callback
         self.overlay = None
         self._subtitle_error_dialog = None
@@ -219,11 +222,13 @@ class RecordingIndicatorGUI:
         self.settings_button.grid(row=0, column=7, padx=4, pady=15, sticky="e")
 
         # Auto-copy toggle
+        self._auto_copy_enabled = False
         self.auto_copy_var = ctk.BooleanVar(value=False)
         self.auto_copy_switch = ctk.CTkSwitch(top_frame, text="Auto-Copy", variable=self.auto_copy_var, command=self._on_auto_copy_toggle)
         self.auto_copy_switch.grid(row=0, column=8, padx=4, pady=15, sticky="e")
 
         # Streaming Mode Toggle
+        self._streaming_mode_enabled = False
         self.streaming_mode_var = ctk.BooleanVar(value=False)
         self.streaming_mode_switch = ctk.CTkSwitch(top_frame, text="Stream", variable=self.streaming_mode_var, command=self._on_streaming_toggle)
         self.streaming_mode_switch.grid(row=0, column=9, padx=4, pady=15, sticky="e")
@@ -241,15 +246,27 @@ class RecordingIndicatorGUI:
         # Make the transcription box editable so user can edit/annotate results
         self.transcription_text = ctk.CTkTextbox(self.transcription_frame, state='normal', wrap='word', height=120, font=ctk.CTkFont("Consolas", 12))
         self.transcription_text.grid(row=1, column=0, padx=8, pady=(5, 8), sticky="nsew")
+        self._transcription_text_focused = False
+        self.transcription_text.bind("<FocusIn>", self._on_transcription_focus_in, add="+")
+        self.transcription_text.bind("<FocusOut>", self._on_transcription_focus_out, add="+")
+        inner_textbox = getattr(self.transcription_text, "_textbox", None)
+        if inner_textbox is not None:
+            inner_textbox.bind("<FocusIn>", self._on_transcription_focus_in, add="+")
+            inner_textbox.bind("<FocusOut>", self._on_transcription_focus_out, add="+")
 
-        # Copy and Clear buttons below the transcription area
-        copy_button_frame = ctk.CTkFrame(self.transcription_frame, fg_color="transparent")
-        copy_button_frame.grid(row=2, column=0, sticky="e", padx=8, pady=(0,8))
-        # Place Copy and Clear buttons side-by-side
-        self.copy_transcription_button = ctk.CTkButton(copy_button_frame, text="Copy to Clipboard", command=self._copy_transcription_to_clipboard, width=160)
-        self.copy_transcription_button.pack(side="left", padx=(0,8))
-        self.clear_transcription_button = ctk.CTkButton(copy_button_frame, text="Clear Text", command=self._clear_transcription_text, width=100)
-        self.clear_transcription_button.pack(side="left")
+        actions_frame = ctk.CTkFrame(self.transcription_frame, fg_color="transparent")
+        actions_frame.grid(row=2, column=0, sticky="ew", padx=8, pady=(0, 8))
+        self.clean_audio_button = ctk.CTkButton(
+            actions_frame,
+            text="Clean Audio File",
+            command=self._on_clean_audio_button_press,
+            state="normal" if clean_audio_callback is not None else "disabled",
+        )
+        self.clean_audio_button.pack(side="left")
+        self.copy_transcription_button = ctk.CTkButton(actions_frame, text="Copy to Clipboard", command=self._copy_transcription_to_clipboard, width=160)
+        self.clear_transcription_button = ctk.CTkButton(actions_frame, text="Clear Text", command=self._clear_transcription_text, width=100)
+        self.clear_transcription_button.pack(side="right")
+        self.copy_transcription_button.pack(side="right", padx=(0, 8))
 
         # Progress bar and percentage label
         self.progress_bar = ctk.CTkProgressBar(self.root, orientation="horizontal")
@@ -278,9 +295,9 @@ class RecordingIndicatorGUI:
         # Redirect stdout to the Text widget
         sys.stdout = TextRedirector(self.log_text, self.root)
 
-        # Configure logging to also go to the Text widget
+        # Configure logging to also go to the Text widget (thread-safe via root.after)
         logging.basicConfig(level=logging.INFO, format='%(levelname)s: %(message)s')
-        self.log_handler = TextHandler(self.log_text)
+        self.log_handler = TextHandler(self.log_text, self.root)
         logging.getLogger().addHandler(self.log_handler)
 
     def set_stop_callback(self, callback):
@@ -329,19 +346,58 @@ class RecordingIndicatorGUI:
             # Always set the state back to disabled
             self.log_text.configure(state='disabled')
 
+    def schedule_on_main_thread(self, fn, *args):
+        """Safely dispatch a callable onto the CustomTkinter main event loop."""
+        try:
+            self.root.after(0, lambda: fn(*args))
+        except Exception:
+            pass
+
+    def _on_transcription_focus_in(self, _event=None):
+        self._transcription_text_focused = True
+
+    def _on_transcription_focus_out(self, _event=None):
+        self._transcription_text_focused = False
+
     def _on_auto_copy_toggle(self):
-        """Called when the auto-copy switch is toggled. Just logs the change."""
-        if self.auto_copy_var.get():
+        """Called when the auto-copy switch is toggled."""
+        self._auto_copy_enabled = bool(self.auto_copy_var.get())
+        if self._auto_copy_enabled:
             self.log_message("Auto-Copy for transcriptions: ON")
         else:
             self.log_message("Auto-Copy for transcriptions: OFF")
 
     def _on_streaming_toggle(self):
         """Called when the streaming mode switch is toggled."""
-        if self.streaming_mode_var.get():
-            self.log_message("Streaming Mode: ON (Experimental)")
+        self._streaming_mode_enabled = bool(self.streaming_mode_var.get())
+        if self._streaming_mode_enabled:
+            self.log_message("Streaming Mode: ON (Live chunked transcription)")
         else:
             self.log_message("Streaming Mode: OFF")
+
+    def get_auto_copy(self) -> bool:
+        """Thread-safe getter for the Auto-Copy toggle."""
+        return self._auto_copy_enabled
+
+    def get_streaming_mode(self) -> bool:
+        """Thread-safe getter for the Stream toggle."""
+        return self._streaming_mode_enabled
+
+    def copy_text_to_clipboard(self, text: str, log: bool = True):
+        """Thread-safe helper to copy arbitrary text to the system clipboard on the main thread."""
+        if not text:
+            return
+
+        def _copy():
+            try:
+                self.root.clipboard_clear()
+                self.root.clipboard_append(text)
+                if log:
+                    self.log_message("Transcription automatically copied to clipboard.")
+            except Exception as e:
+                self.log_message(f"Failed to copy transcription to clipboard: {e}")
+
+        self.schedule_on_main_thread(_copy)
 
     def _copy_transcription_to_clipboard(self):
         """Copies the entire transcription result to the clipboard."""
@@ -358,6 +414,14 @@ class RecordingIndicatorGUI:
         """Clears all text from the transcription editor."""
         try:
             self.transcription_text.delete("1.0", "end")
+            self._stream_utterance_active = False
+            self._stream_session_has_text = False
+            inner = getattr(self.transcription_text, "_textbox", None)
+            if inner is not None:
+                try:
+                    inner.mark_unset("stream_utterance_start")
+                except Exception:
+                    pass
             self.log_message("Transcription text cleared.")
         except Exception as e:
             self.log_message(f"Failed to clear transcription text: {e}")
@@ -369,7 +433,82 @@ class RecordingIndicatorGUI:
             self.log_text.insert("end", message + '\n')
             self.log_text.see("end")
             self.log_text.configure(state='disabled')
-        self.root.after(0, insert_message)
+        self.schedule_on_main_thread(insert_message)
+
+    def begin_stream_session(self):
+        """Reset per-recording live streaming markers safely on the main thread."""
+        def _reset():
+            self._stream_utterance_active = False
+            self._stream_session_has_text = False
+            inner = getattr(self.transcription_text, "_textbox", None)
+            if inner is not None:
+                try:
+                    inner.mark_unset("stream_utterance_start")
+                except Exception:
+                    pass
+
+        self.schedule_on_main_thread(_reset)
+
+    def update_stream_utterance(self, text: str, is_final: bool = False):
+        """Update the current live-streamed utterance in place in the transcription box.
+
+        While speaking, intermediate previews replace only the active utterance
+        range (from the `stream_utterance_start` Tk mark to the end of the text)
+        so words refine cleanly without duplicates. When `is_final=True`, the
+        utterance is committed and the next utterance appends after a space.
+        """
+        cleaned = (text or "").strip()
+
+        def _apply():
+            inner = getattr(self.transcription_text, "_textbox", None)
+            mark_name = "stream_utterance_start"
+            active = getattr(self, "_stream_utterance_active", False)
+            session_has_text = getattr(self, "_stream_session_has_text", False)
+
+            if not cleaned:
+                if is_final:
+                    self._stream_utterance_active = False
+                    if inner is not None:
+                        try:
+                            inner.mark_unset(mark_name)
+                        except Exception:
+                            pass
+                return
+
+            if not active or inner is None:
+                try:
+                    current = self.transcription_text.get("1.0", "end").strip()
+                except Exception:
+                    current = ""
+
+                if current:
+                    separator = " " if session_has_text else "\n\n"
+                    self.transcription_text.insert("end", separator)
+
+                if inner is not None:
+                    inner.mark_set(mark_name, "end-1c")
+                    inner.mark_gravity(mark_name, "left")
+
+                self.transcription_text.insert("end", cleaned)
+                self._stream_utterance_active = not is_final
+                self._stream_session_has_text = True
+            else:
+                try:
+                    inner.delete(mark_name, "end-1c")
+                    inner.insert(mark_name, cleaned)
+                except Exception:
+                    self.transcription_text.insert("end", " " + cleaned)
+
+                if is_final:
+                    self._stream_utterance_active = False
+                    try:
+                        inner.mark_unset(mark_name)
+                    except Exception:
+                        pass
+
+            self.transcription_text.see("end")
+
+        self.schedule_on_main_thread(_apply)
 
     def set_transcription_result(self, text):
         """Sets the transcription text in the dedicated transcription box.
@@ -393,7 +532,7 @@ class RecordingIndicatorGUI:
             self.transcription_text.see("end")
 
             # If auto-copy is enabled, copy the latest transcription text (not entire editor)
-            if getattr(self, 'auto_copy_var', None) and self.auto_copy_var.get():
+            if self._auto_copy_enabled:
                 try:
                     self.root.clipboard_clear()
                     if text:
@@ -402,17 +541,18 @@ class RecordingIndicatorGUI:
                 except Exception as e:
                     self.log_message(f"Failed to copy transcription to clipboard: {e}")
 
-        self.root.after(0, insert_text)
+        self.schedule_on_main_thread(insert_text)
 
     def is_transcription_text_focused(self):
         """Return whether focus is anywhere inside the transcription textbox.
 
-        CTkTextbox is a wrapper around a regular Tk Text widget.  Tk therefore
-        usually reports the inner Text widget as the focused widget rather
-        than the CTkTextbox instance itself.  Treat both the wrapper and any
-        descendant as the in-app result box so the global paste path does not
-        paste the same transcription a second time.
+        Safe to call from worker threads: off the main thread it returns the
+        focus state tracked via <FocusIn>/<FocusOut> bindings instead of
+        touching Tk's C interpreter directly.
         """
+        if threading.current_thread() is not threading.main_thread():
+            return self._transcription_text_focused
+
         try:
             focused_widget = self.root.focus_get()
             if focused_widget is None:
@@ -462,7 +602,7 @@ class RecordingIndicatorGUI:
                 self._hide_overlay()
 
         # Schedule the update_label function to run on the main CustomTkinter thread
-        self.root.after(0, update_label)
+        self.schedule_on_main_thread(update_label)
 
     def set_ui_enabled(self, enabled):
         """Enables or disables the main UI controls in a thread-safe way."""
@@ -472,7 +612,7 @@ class RecordingIndicatorGUI:
             self.batch_transcribe_button.configure(state=state)
             self.subtitle_button.configure(state=state)
             self.settings_button.configure(state=state)
-        self.root.after(0, update_buttons)
+        self.schedule_on_main_thread(update_buttons)
 
     def start_loading_animation(self, message="Loading...", interval_ms=120):
         """Starts an indeterminate progress animation on the progress bar."""
@@ -694,12 +834,27 @@ class RecordingIndicatorGUI:
 
     def update_recording_ui(self, is_recording: bool):
         self._is_recording_active = is_recording
-        if is_recording:
-            self.record_button.configure(text="⏹ Stop", fg_color="#c0392b", hover_color="#962d22")
-            self.set_status("recording")
-        else:
-            self.record_button.configure(text="🔴 Record", fg_color="#e74c3c", hover_color="#c0392b")
-            self.set_status("idle")
+
+        def _update():
+            if is_recording:
+                self.record_button.configure(text="⏹ Stop", fg_color="#c0392b", hover_color="#962d22")
+                self.set_status("recording")
+            else:
+                self.record_button.configure(text="🔴 Record", fg_color="#e74c3c", hover_color="#c0392b")
+                self.set_status("idle")
+
+        self.schedule_on_main_thread(_update)
+
+    def refresh_history_window(self):
+        """Refresh the History window if open, safely on the main Tk thread."""
+        def _refresh():
+            try:
+                if self.history_window and self.history_window.winfo_exists():
+                    self.history_window._refresh_list()
+            except Exception:
+                pass
+
+        self.schedule_on_main_thread(_refresh)
 
     def get_recording_mode(self) -> str:
         return self.recording_mode
@@ -883,6 +1038,59 @@ class RecordingIndicatorGUI:
         # Show the default page (General) initially
         if self.settings_categories:
             self.show_settings_page(content_frame, self.settings_categories[0])
+
+    def _on_clean_audio_button_press(self):
+        """Choose a recording and a destination, then clean it in the background."""
+        source = filedialog.askopenfilename(
+            parent=self.root,
+            title="Select Audio to Clean",
+            filetypes=[
+                ("Audio Files", "*.wav *.mp3 *.m4a *.flac *.ogg *.opus *.aac *.webm"),
+                ("All Files", "*.*"),
+            ],
+        )
+        if not source:
+            return
+
+        recording = Path(source)
+        destination = filedialog.asksaveasfilename(
+            parent=self.root,
+            title="Save Cleaned Audio",
+            initialdir=str(recording.parent),
+            initialfile=f"{recording.stem}_cleaned.wav",
+            defaultextension=".wav",
+            filetypes=[("WAV Audio", "*.wav")],
+            confirmoverwrite=False,
+        )
+        if not destination:
+            return
+
+        self.clean_audio_button.configure(text="Cleaning Audio...", state="disabled")
+        self.log_message(f"Cleaning audio: {recording.name}")
+
+        def clean():
+            try:
+                output_path = self.clean_audio_callback(source, destination)
+            except Exception as error:
+                self.schedule_on_main_thread(self._finish_audio_cleanup, None, str(error))
+            else:
+                self.schedule_on_main_thread(self._finish_audio_cleanup, output_path, None)
+
+        try:
+            threading.Thread(target=clean, daemon=True).start()
+        except RuntimeError as error:
+            self._finish_audio_cleanup(None, str(error))
+
+    def _finish_audio_cleanup(self, output_path, error):
+        self.clean_audio_button.configure(text="Clean Audio File", state="normal")
+        if error is not None:
+            self.log_message(f"Audio cleanup failed: {error}")
+            messagebox.showerror("Audio Cleanup Failed", error, parent=self.root)
+        else:
+            self.log_message(f"Saved cleaned audio: {output_path}")
+            messagebox.showinfo(
+                "Audio Cleanup Complete", f"Saved cleaned audio to\n{output_path}", parent=self.root
+            )
 
     def _on_transcribe_button_press(self):
         """Handles the transcribe audio file button press, opening a file dialog."""
@@ -1095,27 +1303,50 @@ class TextRedirector:
         self.stdout = sys.__stdout__ # Keep a reference to original stdout
 
     def write(self, text):
-        self.stdout.write(text) # Write to original stdout as well
-        self.root.after(0, self._insert_text, text) # Schedule insert on main thread
+        if self.stdout:
+            self.stdout.write(text) # Write to original stdout as well
+        try:
+            self.root.after(0, self._insert_text, text) # Schedule insert on main thread
+        except Exception:
+            pass
 
     def _insert_text(self, text):
-        self.widget.configure(state='normal')
-        self.widget.insert("end", text) # Use "end" for CTkTextbox
-        self.widget.see("end") # Auto-scroll to the end
-        self.widget.configure(state='disabled')
+        try:
+            self.widget.configure(state='normal')
+            self.widget.insert("end", text) # Use "end" for CTkTextbox
+            self.widget.see("end") # Auto-scroll to the end
+            self.widget.configure(state='disabled')
+        except Exception:
+            pass
 
     def flush(self):
-        self.stdout.flush()
+        if self.stdout:
+            self.stdout.flush()
 
 # Custom logging handler to redirect log messages to a CustomTkinter CTkTextbox widget
 class TextHandler(logging.Handler):
-    def __init__(self, text_widget):
+    def __init__(self, text_widget, root=None):
         super().__init__()
         self.text_widget = text_widget
+        self.root = root
 
     def emit(self, record):
         msg = self.format(record)
-        self.text_widget.configure(state='normal')
-        self.text_widget.insert("end", msg + '\n') # Use "end" for CTkTextbox
-        self.text_widget.see("end")
-        self.text_widget.configure(state='disabled')
+
+        def _insert():
+            try:
+                self.text_widget.configure(state='normal')
+                self.text_widget.insert("end", msg + '\n') # Use "end" for CTkTextbox
+                self.text_widget.see("end")
+                self.text_widget.configure(state='disabled')
+            except Exception:
+                pass
+
+        if self.root is not None:
+            try:
+                self.root.after(0, _insert)
+                return
+            except Exception:
+                return
+        if threading.current_thread() is threading.main_thread():
+            _insert()

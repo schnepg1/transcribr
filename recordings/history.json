@@ -1,1 +1,792 @@
-[]
+[
+  {
+    "id": "rec_20261118_014320",
+    "title": "Conversation - Nov 18, 01:43",
+    "timestamp": "2026-11-18T01:43:20.119759",
+    "formatted_time": "2026-11-18 01:43:20",
+    "duration": 6.55,
+    "mode": "both",
+    "audio_path": "G:\\Coding\\Projects\\insanelyfastwhispertest\\recordings\\rec_20261118_014320_mixed.wav",
+    "mic_path": "G:\\Coding\\Projects\\insanelyfastwhispertest\\recordings\\rec_20261118_014320_mic.wav",
+    "desktop_path": "G:\\Coding\\Projects\\insanelyfastwhispertest\\recordings\\rec_20261118_014320_desktop.wav",
+    "model": "openai/whisper-large-v3",
+    "status": "completed",
+    "speaker_map": {
+      "Mediator (You)": "Mediator (You)",
+      "Remote Speaker 1": "Remote Speaker 1",
+      "Remote Speaker 2": "Remote Speaker 2"
+    },
+    "segments": [
+      {
+        "speaker": "Mediator (You)",
+        "start": 0.0,
+        "end": 6.56,
+        "text": "Is this now working and using the new Parakeet model?",
+        "track": "mic"
+      },
+      {
+        "speaker": "Remote Speaker 1",
+        "start": 0.0,
+        "end": 1.72,
+        "text": "Thank you.",
+        "track": "desktop"
+      }
+    ],
+    "full_text": "[00:00] [Mediator (You)]: Is this now working and using the new Parakeet model?\n[00:00] [Remote Speaker 1]: Thank you.",
+    "error": null
+  },
+  {
+    "id": "rec_20261118_020743",
+    "title": "Conversation - Nov 18, 02:07",
+    "timestamp": "2026-11-18T02:07:43.388003",
+    "formatted_time": "2026-11-18 02:07:43",
+    "duration": 9.28,
+    "mode": "both",
+    "audio_path": "G:\\Coding\\Projects\\insanelyfastwhispertest\\recordings\\rec_20261118_020743_mixed.wav",
+    "mic_path": "G:\\Coding\\Projects\\insanelyfastwhispertest\\recordings\\rec_20261118_020743_mic.wav",
+    "desktop_path": "G:\\Coding\\Projects\\insanelyfastwhispertest\\recordings\\rec_20261118_020743_desktop.wav",
+    "model": "nvidia/parakeet-tdt-0.6b-v3",
+    "status": "completed",
+    "speaker_map": {
+      "Mediator (You)": "Mediator (You)",
+      "Remote Speaker 1": "Remote Speaker 1",
+      "Remote Speaker 2": "Remote Speaker 2"
+    },
+    "segments": [
+      {
+        "speaker": "Mediator (You)",
+        "start": 0.96,
+        "end": 8.56,
+        "text": "Okay now I am testing the Parakeet speech to text model.",
+        "track": "mic"
+      }
+    ],
+    "full_text": "[00:00] [Mediator (You)]: Okay now I am testing the Parakeet speech to text model.",
+    "error": null
+  },
+  {
+    "id": "rec_20261118_020806",
+    "title": "Conversation - Nov 18, 02:08",
+    "timestamp": "2026-11-18T02:08:06.524617",
+    "formatted_time": "2026-11-18 02:08:06",
+    "duration": 17.49,
+    "mode": "both",
+    "audio_path": "G:\\Coding\\Projects\\insanelyfastwhispertest\\recordings\\rec_20261118_020806_mixed.wav",
+    "mic_path": "G:\\Coding\\Projects\\insanelyfastwhispertest\\recordings\\rec_20261118_020806_mic.wav",
+    "desktop_path": "G:\\Coding\\Projects\\insanelyfastwhispertest\\recordings\\rec_20261118_020806_desktop.wav",
+    "model": "nvidia/parakeet-tdt-0.6b-v3",
+    "status": "completed",
+    "speaker_map": {
+      "Mediator (You)": "Mediator (You)",
+      "Remote Speaker 1": "Remote Speaker 1",
+      "Remote Speaker 2": "Remote Speaker 2"
+    },
+    "segments": [
+      {
+        "speaker": "Mediator (You)",
+        "start": 1.12,
+        "end": 3.92,
+        "text": "Hey there, this is the Mediator.",
+        "track": "mic"
+      },
+      {
+        "speaker": "Mediator (You)",
+        "start": 5.28,
+        "end": 8.0,
+        "text": "Yeah, and this is his assistant.",
+        "track": "mic"
+      },
+      {
+        "speaker": "Mediator (You)",
+        "start": 8.72,
+        "end": 14.24,
+        "text": "And now today we want to introduce you to our new show.",
+        "track": "mic"
+      },
+      {
+        "speaker": "Mediator (You)",
+        "start": 14.64,
+        "end": 16.72,
+        "text": "It will be quite funny.",
+        "track": "mic"
+      }
+    ],
+    "full_text": "[00:01] [Mediator (You)]: Hey there, this is the Mediator.\n[00:05] [Mediator (You)]: Yeah, and this is his assistant.\n[00:08] [Mediator (You)]: And now today we want to introduce you to our new show.\n[00:14] [Mediator (You)]: It will be quite funny.",
+    "error": null
+  },
+  {
+    "id": "rec_20261118_021406",
+    "title": "Microphone - Nov 18, 02:14",
+    "timestamp": "2026-11-18T02:14:06.540312",
+    "formatted_time": "2026-11-18 02:14:06",
+    "duration": 2.62,
+    "mode": "mic",
+    "audio_path": "G:\\Coding\\Projects\\insanelyfastwhispertest\\recordings\\rec_20261118_021406_mic.wav",
+    "mic_path": null,
+    "desktop_path": null,
+    "model": "nvidia/parakeet-tdt-0.6b-v3",
+    "status": "completed",
+    "speaker_map": {
+      "Mediator (You)": "Mediator (You)",
+      "Remote Speaker 1": "Remote Speaker 1",
+      "Remote Speaker 2": "Remote Speaker 2"
+    },
+    "segments": [
+      {
+        "start": 0.64,
+        "end": 2.32,
+        "text": "Wow this is really fast"
+      }
+    ],
+    "full_text": "Wow this is really fast",
+    "error": null
+  },
+  {
+    "id": "rec_20261118_021413",
+    "title": "Microphone - Nov 18, 02:14",
+    "timestamp": "2026-11-18T02:14:13.667237",
+    "formatted_time": "2026-11-18 02:14:13",
+    "duration": 4.71,
+    "mode": "mic",
+    "audio_path": "G:\\Coding\\Projects\\insanelyfastwhispertest\\recordings\\rec_20261118_021413_mic.wav",
+    "mic_path": null,
+    "desktop_path": null,
+    "model": "nvidia/parakeet-tdt-0.6b-v3",
+    "status": "completed",
+    "speaker_map": {
+      "Mediator (You)": "Mediator (You)",
+      "Remote Speaker 1": "Remote Speaker 1",
+      "Remote Speaker 2": "Remote Speaker 2"
+    },
+    "segments": [
+      {
+        "start": 1.28,
+        "end": 4.4,
+        "text": "Und auch total sicher und akkurat."
+      }
+    ],
+    "full_text": "Und auch total sicher und akkurat.",
+    "error": null
+  },
+  {
+    "id": "rec_20261118_022300",
+    "title": "Microphone - Nov 18, 02:23",
+    "timestamp": "2026-11-18T02:23:00.823914",
+    "formatted_time": "2026-11-18 02:23:00",
+    "duration": 9.56,
+    "mode": "mic",
+    "audio_path": "G:\\Coding\\Projects\\insanelyfastwhispertest\\recordings\\rec_20261118_022300_mic.wav",
+    "mic_path": null,
+    "desktop_path": null,
+    "model": "nvidia/parakeet-tdt-0.6b-v3",
+    "status": "transcribing",
+    "speaker_map": {
+      "Mediator (You)": "Mediator (You)",
+      "Remote Speaker 1": "Remote Speaker 1",
+      "Remote Speaker 2": "Remote Speaker 2"
+    },
+    "segments": [],
+    "full_text": "",
+    "error": null
+  },
+  {
+    "id": "api_20261118_025459_632",
+    "title": "Microphone - Nov 18, 02:54",
+    "timestamp": "2026-11-18T02:54:59.632457",
+    "formatted_time": "2026-11-18 02:54:59",
+    "duration": 0.5,
+    "mode": "mic",
+    "audio_path": "C:\\Users\\ESCEHA\\AppData\\Local\\Temp\\tmpqcqj9ilg\\api_20261118_025459_632_mic.wav",
+    "mic_path": null,
+    "desktop_path": null,
+    "model": "nvidia/parakeet-tdt-0.6b-v3",
+    "status": "completed",
+    "speaker_map": {
+      "Mediator (You)": "Mediator (You)",
+      "Remote Speaker 1": "Remote Speaker 1",
+      "Remote Speaker 2": "Remote Speaker 2"
+    },
+    "segments": [
+      {
+        "start": 0.0,
+        "end": 0.5,
+        "text": "Non-streaming note text."
+      }
+    ],
+    "full_text": "Non-streaming note text.",
+    "error": null
+  },
+  {
+    "id": "api_20261118_025459_764",
+    "title": "Microphone - Nov 18, 02:54",
+    "timestamp": "2026-11-18T02:54:59.764204",
+    "formatted_time": "2026-11-18 02:54:59",
+    "duration": 0.5,
+    "mode": "mic",
+    "audio_path": "C:\\Users\\ESCEHA\\AppData\\Local\\Temp\\tmpcfslqnkn\\api_20261118_025459_764_mic.wav",
+    "mic_path": null,
+    "desktop_path": null,
+    "model": "nvidia/parakeet-tdt-0.6b-v3",
+    "status": "completed",
+    "speaker_map": {
+      "Mediator (You)": "Mediator (You)",
+      "Remote Speaker 1": "Remote Speaker 1",
+      "Remote Speaker 2": "Remote Speaker 2"
+    },
+    "segments": [
+      {
+        "start": 0.0,
+        "end": 0.5,
+        "text": "Live streamed note"
+      }
+    ],
+    "full_text": "Live streamed note",
+    "error": null
+  },
+  {
+    "id": "api_20261118_035849_002",
+    "title": "Microphone - Nov 18, 03:58",
+    "timestamp": "2026-11-18T03:58:49.002164",
+    "formatted_time": "2026-11-18 03:58:49",
+    "duration": 8.77,
+    "mode": "mic",
+    "audio_path": "G:\\Coding\\Projects\\insanelyfastwhispertest\\recordings\\api_20261118_035849_002_mic.wav",
+    "mic_path": null,
+    "desktop_path": null,
+    "model": "nvidia/parakeet-tdt-0.6b-v3",
+    "status": "completed",
+    "speaker_map": {
+      "Mediator (You)": "Mediator (You)",
+      "Remote Speaker 1": "Remote Speaker 1",
+      "Remote Speaker 2": "Remote Speaker 2"
+    },
+    "segments": [
+      {
+        "start": 0.61,
+        "end": 6.0,
+        "text": "This is a test of the local transcription."
+      }
+    ],
+    "full_text": "This is a test of the local transcription.",
+    "error": null
+  },
+  {
+    "id": "api_20261118_035906_896",
+    "title": "Microphone - Nov 18, 03:59",
+    "timestamp": "2026-11-18T03:59:06.896348",
+    "formatted_time": "2026-11-18 03:59:06",
+    "duration": 22.93,
+    "mode": "mic",
+    "audio_path": "G:\\Coding\\Projects\\insanelyfastwhispertest\\recordings\\api_20261118_035906_896_mic.wav",
+    "mic_path": null,
+    "desktop_path": null,
+    "model": "nvidia/parakeet-tdt-0.6b-v3",
+    "status": "completed",
+    "speaker_map": {
+      "Mediator (You)": "Mediator (You)",
+      "Remote Speaker 1": "Remote Speaker 1",
+      "Remote Speaker 2": "Remote Speaker 2"
+    },
+    "segments": [
+      {
+        "start": 0.63,
+        "end": 3.8,
+        "text": "Wow, this is very cool."
+      },
+      {
+        "start": 6.05,
+        "end": 12.44,
+        "text": "So I don't know if you know it, but having a tool like this"
+      },
+      {
+        "start": 12.44,
+        "end": 14.44,
+        "text": "Will give you"
+      },
+      {
+        "start": 15.48,
+        "end": 20.06,
+        "text": "Pretty much superpowers of your brain."
+      }
+    ],
+    "full_text": "Wow, this is very cool. So I don't know if you know it, but having a tool like this Will give you Pretty much superpowers of your brain.",
+    "error": null
+  },
+  {
+    "id": "api_20261118_040043_106",
+    "title": "Microphone - Nov 18, 04:00",
+    "timestamp": "2026-11-18T04:00:43.106482",
+    "formatted_time": "2026-11-18 04:00:43",
+    "duration": 1.22,
+    "mode": "mic",
+    "audio_path": "G:\\Coding\\Projects\\insanelyfastwhispertest\\recordings\\api_20261118_040043_106_mic.wav",
+    "mic_path": null,
+    "desktop_path": null,
+    "model": "nvidia/parakeet-tdt-0.6b-v3",
+    "status": "completed",
+    "speaker_map": {
+      "Mediator (You)": "Mediator (You)",
+      "Remote Speaker 1": "Remote Speaker 1",
+      "Remote Speaker 2": "Remote Speaker 2"
+    },
+    "segments": [
+      {
+        "start": 0.03,
+        "end": 1.22,
+        "text": "Hello."
+      }
+    ],
+    "full_text": "Hello.",
+    "error": null
+  },
+  {
+    "id": "api_20261118_040101_574",
+    "title": "Microphone - Nov 18, 04:01",
+    "timestamp": "2026-11-18T04:01:01.575485",
+    "formatted_time": "2026-11-18 04:01:01",
+    "duration": 9.02,
+    "mode": "mic",
+    "audio_path": "G:\\Coding\\Projects\\insanelyfastwhispertest\\recordings\\api_20261118_040101_574_mic.wav",
+    "mic_path": null,
+    "desktop_path": null,
+    "model": "nvidia/parakeet-tdt-0.6b-v3",
+    "status": "completed",
+    "speaker_map": {
+      "Mediator (You)": "Mediator (You)",
+      "Remote Speaker 1": "Remote Speaker 1",
+      "Remote Speaker 2": "Remote Speaker 2"
+    },
+    "segments": [
+      {
+        "start": 0.63,
+        "end": 7.02,
+        "text": "Hey this is my transcription bar. This is very cool."
+      }
+    ],
+    "full_text": "Hey this is my transcription bar. This is very cool.",
+    "error": null
+  },
+  {
+    "id": "api_20261118_040114_167",
+    "title": "Microphone - Nov 18, 04:01",
+    "timestamp": "2026-11-18T04:01:14.167410",
+    "formatted_time": "2026-11-18 04:01:14",
+    "duration": 170.88,
+    "mode": "mic",
+    "audio_path": "G:\\Coding\\Projects\\insanelyfastwhispertest\\recordings\\api_20261118_040114_167_mic.wav",
+    "mic_path": null,
+    "desktop_path": null,
+    "model": "nvidia/parakeet-tdt-0.6b-v3",
+    "status": "completed",
+    "speaker_map": {
+      "Mediator (You)": "Mediator (You)",
+      "Remote Speaker 1": "Remote Speaker 1",
+      "Remote Speaker 2": "Remote Speaker 2"
+    },
+    "segments": [
+      {
+        "start": 0.82,
+        "end": 2.79,
+        "text": "I"
+      },
+      {
+        "start": 3.64,
+        "end": 5.8,
+        "text": "M"
+      },
+      {
+        "start": 6.24,
+        "end": 8.21,
+        "text": "A"
+      },
+      {
+        "start": 9.08,
+        "end": 11.22,
+        "text": "Very"
+      },
+      {
+        "start": 13.09,
+        "end": 15.45,
+        "text": "Interesting."
+      },
+      {
+        "start": 18.7,
+        "end": 21.08,
+        "text": "Even if you whisper."
+      },
+      {
+        "start": 21.52,
+        "end": 23.08,
+        "text": "It will hear you."
+      },
+      {
+        "start": 24.93,
+        "end": 26.5,
+        "text": "It is very cool."
+      },
+      {
+        "start": 31.97,
+        "end": 36.14,
+        "text": "If your microphone is very sensitive."
+      },
+      {
+        "start": 39.01,
+        "end": 41.56,
+        "text": "If there is nearly no speech."
+      },
+      {
+        "start": 43.62,
+        "end": 46.4,
+        "text": "It can even hear you whispering."
+      },
+      {
+        "start": 49.25,
+        "end": 53.02,
+        "text": "Because I have a very microphone sensitive."
+      },
+      {
+        "start": 53.88,
+        "end": 56.03,
+        "text": "Blah blah blah."
+      },
+      {
+        "start": 60.09,
+        "end": 62.66,
+        "text": "Yeah, okay, I can hear you."
+      },
+      {
+        "start": 63.51,
+        "end": 66.27,
+        "text": "I don't have to shout, you know."
+      },
+      {
+        "start": 67.13,
+        "end": 68.89,
+        "text": "So now I can have"
+      },
+      {
+        "start": 68.89,
+        "end": 70.9,
+        "text": "Yeah."
+      },
+      {
+        "start": 73.36,
+        "end": 77.53,
+        "text": "So now I can have this feature request"
+      },
+      {
+        "start": 79.0,
+        "end": 82.95,
+        "text": "Ich wollte auch mal ausprobieren, ob ich Deutsch reden kann."
+      },
+      {
+        "start": 84.61,
+        "end": 88.58,
+        "text": "Also wenn ich jetzt so flüstere, da kann ich ja voll schnell schreiben, ne?"
+      },
+      {
+        "start": 90.43,
+        "end": 92.81,
+        "text": "Boah, ist aber echt geil."
+      },
+      {
+        "start": 97.07,
+        "end": 100.23,
+        "text": "Ja, das ist jetzt schon echt unglaublich."
+      },
+      {
+        "start": 103.32,
+        "end": 108.08,
+        "text": "Und ich kann auch voll und deutlich reden und auch kaum der Welt schreden, aber das ist dem völlig egal."
+      },
+      {
+        "start": 114.37,
+        "end": 117.73,
+        "text": "Und ich kann auch Kauderwelsch reden."
+      },
+      {
+        "start": 120.79,
+        "end": 126.16,
+        "text": "Okay, ich sollte nicht zu schnell reden und auch nicht zu undeutlich."
+      },
+      {
+        "start": 126.16,
+        "end": 134.01,
+        "text": "Ich habe ja ein Dialekt aus dem Ruhrgebiet, und dort spricht man nicht so gutes Hochdeutsch."
+      },
+      {
+        "start": 147.91,
+        "end": 151.48,
+        "text": "Also wenn ich jetzt ein YouTube-Video machen würde."
+      },
+      {
+        "start": 152.13,
+        "end": 154.3,
+        "text": "Und die Leute könnten mich gar nicht."
+      },
+      {
+        "start": 154.3,
+        "end": 156.9,
+        "text": "hören, sondern nur"
+      },
+      {
+        "start": 156.9,
+        "end": 158.71,
+        "text": "Meinen Text lesen."
+      },
+      {
+        "start": 158.77,
+        "end": 162.53,
+        "text": "dann ist es ja trotzdem eigentlich fast."
+      },
+      {
+        "start": 165.19,
+        "end": 167.14,
+        "text": "Real time."
+      }
+    ],
+    "full_text": "I M A Very Interesting. Even if you whisper. It will hear you. It is very cool. If your microphone is very sensitive. If there is nearly no speech. It can even hear you whispering. Because I have a very microphone sensitive. Blah blah blah. Yeah, okay, I can hear you. I don't have to shout, you know. So now I can have Yeah. So now I can have this feature request Ich wollte auch mal ausprobieren, ob ich Deutsch reden kann. Also wenn ich jetzt so flüstere, da kann ich ja voll schnell schreiben, ne? Boah, ist aber echt geil. Ja, das ist jetzt schon echt unglaublich. Und ich kann auch voll und deutlich reden und auch kaum der Welt schreden, aber das ist dem völlig egal. Und ich kann auch Kauderwelsch reden. Okay, ich sollte nicht zu schnell reden und auch nicht zu undeutlich. Ich habe ja ein Dialekt aus dem Ruhrgebiet, und dort spricht man nicht so gutes Hochdeutsch. Also wenn ich jetzt ein YouTube-Video machen würde. Und die Leute könnten mich gar nicht. hören, sondern nur Meinen Text lesen. dann ist es ja trotzdem eigentlich fast. Real time.",
+    "error": null
+  },
+  {
+    "id": "api_20261118_040410_536",
+    "title": "Microphone - Nov 18, 04:04",
+    "timestamp": "2026-11-18T04:04:10.536672",
+    "formatted_time": "2026-11-18 04:04:10",
+    "duration": 3.03,
+    "mode": "mic",
+    "audio_path": "G:\\Coding\\Projects\\insanelyfastwhispertest\\recordings\\api_20261118_040410_536_mic.wav",
+    "mic_path": null,
+    "desktop_path": null,
+    "model": "nvidia/parakeet-tdt-0.6b-v3",
+    "status": "completed",
+    "speaker_map": {
+      "Mediator (You)": "Mediator (You)",
+      "Remote Speaker 1": "Remote Speaker 1",
+      "Remote Speaker 2": "Remote Speaker 2"
+    },
+    "segments": [
+      {
+        "start": 1.23,
+        "end": 2.79,
+        "text": "Reden auch scrollen, nein kann ich nicht."
+      }
+    ],
+    "full_text": "Reden auch scrollen, nein kann ich nicht.",
+    "error": null
+  },
+  {
+    "id": "api_20261127_134808_615",
+    "title": "Microphone - Nov 27, 13:48",
+    "timestamp": "2026-11-27T13:48:08.615667",
+    "formatted_time": "2026-11-27 13:48:08",
+    "duration": 0.5,
+    "mode": "mic",
+    "audio_path": "C:\\Users\\ESCEHA\\AppData\\Local\\Temp\\tmp3fxxo7fr\\api_20261127_134808_615_mic.wav",
+    "mic_path": null,
+    "desktop_path": null,
+    "model": "nvidia/parakeet-tdt-0.6b-v3",
+    "status": "completed",
+    "speaker_map": {
+      "Mediator (You)": "Mediator (You)",
+      "Remote Speaker 1": "Remote Speaker 1",
+      "Remote Speaker 2": "Remote Speaker 2"
+    },
+    "segments": [
+      {
+        "start": 0.0,
+        "end": 0.5,
+        "text": "Non-streaming note text."
+      }
+    ],
+    "full_text": "Non-streaming note text.",
+    "error": null
+  },
+  {
+    "id": "api_20261127_134808_782",
+    "title": "Microphone - Nov 27, 13:48",
+    "timestamp": "2026-11-27T13:48:08.782625",
+    "formatted_time": "2026-11-27 13:48:08",
+    "duration": 0.5,
+    "mode": "mic",
+    "audio_path": "C:\\Users\\ESCEHA\\AppData\\Local\\Temp\\tmp08jeaedf\\api_20261127_134808_782_mic.wav",
+    "mic_path": null,
+    "desktop_path": null,
+    "model": "nvidia/parakeet-tdt-0.6b-v3",
+    "status": "completed",
+    "speaker_map": {
+      "Mediator (You)": "Mediator (You)",
+      "Remote Speaker 1": "Remote Speaker 1",
+      "Remote Speaker 2": "Remote Speaker 2"
+    },
+    "segments": [
+      {
+        "start": 0.0,
+        "end": 0.5,
+        "text": "Live streamed note"
+      }
+    ],
+    "full_text": "Live streamed note",
+    "error": null
+  },
+  {
+    "id": "api_20261127_140526_509",
+    "title": "Microphone - Nov 27, 14:05",
+    "timestamp": "2026-11-27T14:05:26.509874",
+    "formatted_time": "2026-11-27 14:05:26",
+    "duration": 0.5,
+    "mode": "mic",
+    "audio_path": "C:\\Users\\ESCEHA\\AppData\\Local\\Temp\\tmp9pncu_gf\\api_20261127_140526_509_mic.wav",
+    "mic_path": null,
+    "desktop_path": null,
+    "model": "nvidia/parakeet-tdt-0.6b-v3",
+    "status": "completed",
+    "speaker_map": {
+      "Mediator (You)": "Mediator (You)",
+      "Remote Speaker 1": "Remote Speaker 1",
+      "Remote Speaker 2": "Remote Speaker 2"
+    },
+    "segments": [
+      {
+        "start": 0.0,
+        "end": 0.5,
+        "text": "Non-streaming note text."
+      }
+    ],
+    "full_text": "Non-streaming note text.",
+    "error": null
+  },
+  {
+    "id": "api_20261127_140526_669",
+    "title": "Microphone - Nov 27, 14:05",
+    "timestamp": "2026-11-27T14:05:26.669859",
+    "formatted_time": "2026-11-27 14:05:26",
+    "duration": 0.5,
+    "mode": "mic",
+    "audio_path": "C:\\Users\\ESCEHA\\AppData\\Local\\Temp\\tmpzxfftl7y\\api_20261127_140526_669_mic.wav",
+    "mic_path": null,
+    "desktop_path": null,
+    "model": "nvidia/parakeet-tdt-0.6b-v3",
+    "status": "completed",
+    "speaker_map": {
+      "Mediator (You)": "Mediator (You)",
+      "Remote Speaker 1": "Remote Speaker 1",
+      "Remote Speaker 2": "Remote Speaker 2"
+    },
+    "segments": [
+      {
+        "start": 0.0,
+        "end": 0.5,
+        "text": "Live streamed note"
+      }
+    ],
+    "full_text": "Live streamed note",
+    "error": null
+  },
+  {
+    "id": "api_20261207_204414_349",
+    "title": "Microphone - Dec 07, 20:44",
+    "timestamp": "2026-12-07T20:44:14.349340",
+    "formatted_time": "2026-12-07 20:44:14",
+    "duration": 47.64,
+    "mode": "mic",
+    "audio_path": "G:\\Coding\\Projects\\insanelyfastwhispertest\\recordings\\api_20261207_204414_349_mic.wav",
+    "mic_path": null,
+    "desktop_path": null,
+    "model": "nvidia/parakeet-tdt-0.6b-v3",
+    "status": "completed",
+    "speaker_map": {
+      "Mediator (You)": "Mediator (You)",
+      "Remote Speaker 1": "Remote Speaker 1",
+      "Remote Speaker 2": "Remote Speaker 2"
+    },
+    "segments": [
+      {
+        "start": 2.44,
+        "end": 4.61,
+        "text": "Hello"
+      },
+      {
+        "start": 6.07,
+        "end": 9.05,
+        "text": "This is dictation."
+      },
+      {
+        "start": 10.1,
+        "end": 12.65,
+        "text": "And it's pretty fast."
+      },
+      {
+        "start": 13.73,
+        "end": 20.31,
+        "text": "It is always streaming what I say, so you can read along."
+      },
+      {
+        "start": 20.31,
+        "end": 34.39,
+        "text": "while I speak, and it is going amazingly well, and it's always reshaping what it wrote, and I'm telling you a story now."
+      },
+      {
+        "start": 36.86,
+        "end": 44.85,
+        "text": "I'm telling you a story now, I'm telling you a story now, I'm telling you who now."
+      }
+    ],
+    "full_text": "Hello This is dictation. And it's pretty fast. It is always streaming what I say, so you can read along. while I speak, and it is going amazingly well, and it's always reshaping what it wrote, and I'm telling you a story now. I'm telling you a story now, I'm telling you a story now, I'm telling you who now.",
+    "error": null
+  },
+  {
+    "id": "api_20261207_204507_472",
+    "title": "Microphone - Dec 07, 20:45",
+    "timestamp": "2026-12-07T20:45:07.472126",
+    "formatted_time": "2026-12-07 20:45:07",
+    "duration": 5.85,
+    "mode": "mic",
+    "audio_path": "G:\\Coding\\Projects\\insanelyfastwhispertest\\recordings\\api_20261207_204507_472_mic.wav",
+    "mic_path": null,
+    "desktop_path": null,
+    "model": "nvidia/parakeet-tdt-0.6b-v3",
+    "status": "completed",
+    "speaker_map": {
+      "Mediator (You)": "Mediator (You)",
+      "Remote Speaker 1": "Remote Speaker 1",
+      "Remote Speaker 2": "Remote Speaker 2"
+    },
+    "segments": [
+      {
+        "start": 0.0,
+        "end": 3.61,
+        "text": "Okay, I have to make a little bit."
+      }
+    ],
+    "full_text": "Okay, I have to make a little bit.",
+    "error": null
+  },
+  {
+    "id": "api_20261207_211933_497",
+    "title": "Microphone - Dec 07, 21:19",
+    "timestamp": "2026-12-07T21:19:33.497644",
+    "formatted_time": "2026-12-07 21:19:33",
+    "duration": 3.31,
+    "mode": "mic",
+    "audio_path": "G:\\Coding\\Projects\\insanelyfastwhispertest\\recordings\\api_20261207_211933_497_mic.wav",
+    "mic_path": null,
+    "desktop_path": null,
+    "model": "nvidia/parakeet-tdt-0.6b-v3",
+    "status": "completed",
+    "speaker_map": {
+      "Mediator (You)": "Mediator (You)",
+      "Remote Speaker 1": "Remote Speaker 1",
+      "Remote Speaker 2": "Remote Speaker 2"
+    },
+    "segments": [
+      {
+        "start": 0.84,
+        "end": 3.31,
+        "text": "Wow, that's cool, right?"
+      }
+    ],
+    "full_text": "Wow, that's cool, right?",
+    "error": null
+  }
+]
